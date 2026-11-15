@@ -497,7 +497,7 @@
         localStorage.setItem("dashboard_clinic_token", currentToken);
       }
 
-      // 這裡會自動把 action, token(9911), 和其他參數打包送給後端
+      // 這裡會自動把 action、授權密碼（使用者輸入後存在這台裝置）和其他參數打包送給後端
       const payload = { action: action, token: currentToken, ...params };
 
       // 🌟 只有「純讀取」的動作才自動重試（寫入類動作重試可能造成重複產出 PDF）
