@@ -353,6 +353,15 @@
 
     // ===== 病歷號帶入：按「帶入資料」才查（資料來自標籤系統），帶入姓名、身分證字號；帶不出來時顯示原因，改手動輸入 =====
     let mrnSeq = 0;
+    let mrnFilled = null; // 上一次由「帶入資料」填進去的姓名／身分證字號
+    // 對應失敗時：把上一次帶入的姓名、身分證字號清空（員工之後自己改過的欄位不動），避免留著前一位病人的資料
+    function clearMrnFilled() {
+      if (!mrnFilled) return;
+      const n = document.getElementById('name'), i = document.getElementById('idNo');
+      if (n.value === mrnFilled.name) n.value = '';
+      if (i.value === mrnFilled.idNo) { i.value = ''; updateIdCount('idNo', 'idCount'); }
+      mrnFilled = null;
+    }
     function setMrnStatus(kind, msg) {
       const el = document.getElementById('mrnStatus');
       if (!kind) { el.style.display = 'none'; return; }
@@ -362,7 +371,7 @@
     }
     function lookupMrn() {
       const mrn = document.getElementById('medRecordNo').value.trim();
-      if (!mrn) { setMrnStatus('fail', '請先輸入病歷號'); return; }
+      if (!mrn) { clearMrnFilled(); setMrnStatus('fail', '請先輸入病歷號'); return; }
       const seq = ++mrnSeq;
       setMrnStatus('wait', '🔍 比對病歷號中…');
       callGAS("lookupPatientByMrn", { mrn: mrn })
@@ -373,12 +382,14 @@
             document.getElementById('name').value = d.name;
             document.getElementById('idNo').value = d.idNo;
             updateIdCount('idNo', 'idCount');
+            mrnFilled = { name: document.getElementById('name').value, idNo: document.getElementById('idNo').value };
             setMrnStatus('ok', '✅ 已帶入：' + d.name + '（請核對姓名與身分證字號）');
           } else {
+            clearMrnFilled();
             setMrnStatus('fail', '⚠ 對應失敗：' + (d.message || '無法帶入') );
           }
         })
-        .catch(err => { if (seq === mrnSeq) setMrnStatus('fail', '⚠ 對應失敗：' + err.message + '。請手動輸入'); });
+        .catch(err => { if (seq === mrnSeq) { clearMrnFilled(); setMrnStatus('fail', '⚠ 對應失敗：' + err.message + '。請手動輸入'); } });
     }
     // 對應成功／失敗的訊息：員工繼續打字，或移到其他欄位，就自動消失
     window.addEventListener('DOMContentLoaded', function () {
