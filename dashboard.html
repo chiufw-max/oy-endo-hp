@@ -456,6 +456,25 @@
     </div>
   </div>
 
+  <div id="print-modal" class="modal-overlay">
+    <div class="edit-modal-content" style="width: 520px;">
+      <h2>🖨️ 補印標籤　<span id="print-modal-name" style="color:#8e44ad;"></span></h2>
+      <div class="drug-display"><div style="font-size:16px; color:#8e44ad; font-weight:bold;">列印張數</div><div class="v" id="print-val"></div></div>
+      <div id="print-error" style="display:none; background:#fdecea; border:2px solid #e74c3c; color:#c0392b; border-radius:12px; padding:10px 14px; font-size:18px; font-weight:bold; margin-bottom:12px; text-align:left;"></div>
+      <a id="print-link" target="_blank" rel="noopener" style="display:none; text-align:center; background:#27ae60; color:#fff; font-size:22px; font-weight:bold; border-radius:14px; padding:14px; margin-bottom:12px; text-decoration:none;" onclick="setTimeout(closePrintModal, 300)">👉 點這裡開啟列印視窗</a>
+      <div class="keypad" style="gap: 8px; margin-bottom: 14px;">
+<button class="key" style="height:60px; font-size:28px;" onclick="printKey('1')">1</button><button class="key" style="height:60px; font-size:28px;" onclick="printKey('2')">2</button><button class="key" style="height:60px; font-size:28px;" onclick="printKey('3')">3</button>
+<button class="key" style="height:60px; font-size:28px;" onclick="printKey('4')">4</button><button class="key" style="height:60px; font-size:28px;" onclick="printKey('5')">5</button><button class="key" style="height:60px; font-size:28px;" onclick="printKey('6')">6</button>
+<button class="key" style="height:60px; font-size:28px;" onclick="printKey('7')">7</button><button class="key" style="height:60px; font-size:28px;" onclick="printKey('8')">8</button><button class="key" style="height:60px; font-size:28px;" onclick="printKey('9')">9</button>
+<button class="key" style="height:60px; visibility:hidden;"></button><button class="key" style="height:60px; visibility:hidden;"></button><button class="key key-del" style="height:60px; font-size:28px;" onclick="printKey('del')">⌫</button>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closePrintModal()">取消</button>
+        <button class="btn-confirm" style="background:#8e44ad;" onclick="submitPrint()">送出列印</button>
+      </div>
+    </div>
+  </div>
+
   <div id="mode-gate">
     <div class="gate-box">
       <h2>內視鏡儀表板</h2>
@@ -631,6 +650,51 @@
           else { alert(res.message); }
         })
         .catch(err => { document.getElementById('loadingOverlay').style.display = 'none'; alert("儲存失敗：" + err.message); });
+    }
+
+    // ===== 🖨️ 補印標籤（連動診所內的標籤列印伺服器）=====
+    // 後端用這張卡片的身分證字號產生一次性的加密連結，再開小視窗交給標籤伺服器比對病患並列印；
+    // 病患資料不在這裡顯示，比對不到或有誤時才顯示原因（後端的錯誤顯示在這個視窗，標籤伺服器的錯誤顯示在小視窗）
+    let printRow = null;
+    function openPrintModal(row, name) {
+      if (dashMode !== 'edit') return;
+      printRow = row;
+      document.getElementById('print-modal-name').innerText = name;
+      document.getElementById('print-val').innerText = '';
+      document.getElementById('print-error').style.display = 'none';
+      document.getElementById('print-link').style.display = 'none';
+      document.getElementById('print-modal').style.display = 'flex';
+    }
+    function closePrintModal() { document.getElementById('print-modal').style.display = 'none'; printRow = null; }
+    function printKey(k) {
+      const el = document.getElementById('print-val');
+      el.innerText = (k === 'del') ? '' : k;   // 張數為 1–9，一位數，再按直接取代
+      document.getElementById('print-link').style.display = 'none';
+    }
+    function showPrintError(msg) { const e = document.getElementById('print-error'); e.innerText = '⚠ ' + msg; e.style.display = 'block'; }
+    function submitPrint() {
+      if (!printRow) return;
+      const v = document.getElementById('print-val').innerText;
+      document.getElementById('print-error').style.display = 'none';
+      if (v === '') { showPrintError("請輸入要列印的張數"); return; }
+      // 一定要在點擊當下同步開視窗，否則會被瀏覽器的彈出視窗封鎖擋掉
+      let w = null;
+      try { w = window.open('', 'labelPrint', 'width=460,height=320'); } catch (e) { w = null; }
+      if (w) { try { w.document.write('<p style="font-family:sans-serif;font-size:20px;text-align:center;margin-top:90px;">正在準備列印…</p>'); } catch (e) {} }
+      document.getElementById('loadingOverlay').style.display = 'flex';
+      callGAS("getLabelPrintUrl", { rowNum: printRow, copies: parseInt(v, 10) })
+        .then(res => {
+          document.getElementById('loadingOverlay').style.display = 'none';
+          if (res.status !== 'success') throw new Error(res.message || '無法產生列印連結');
+          const url = res.data.url;
+          if (w && !w.closed) { w.location.href = url; closePrintModal(); }
+          else { const a = document.getElementById('print-link'); a.href = url; a.style.display = 'block'; } // 視窗被擋：改成讓使用者點連結開啟
+        })
+        .catch(err => {
+          document.getElementById('loadingOverlay').style.display = 'none';
+          if (w && !w.closed) { try { w.close(); } catch (e) {} }
+          showPrintError(err.message);
+        });
     }
 
     function initDashboard() {
@@ -846,6 +910,7 @@
               <div style="display: flex; align-items: center; gap: 5px;">
                 <span class="doc-btn" onclick="openDoctorModal(${p.row}, '${p.name}', '${p.doctor || ''}')" title="點擊修正醫師">${p.doctor ? p.doctor + ' 醫師' : '<span class="pid-empty">未選醫師</span>'}</span>
                 <button class="btn-edit" style="font-size: 20px; padding: 2px;" onclick="openEditModal(${p.row}, '${p.type}', '${p.allItems}')" title="修改項目">✏️</button>
+                <button class="btn-edit" style="font-size: 20px; padding: 2px;" onclick="openPrintModal(${p.row}, '${p.name}')" title="補印標籤">🖨️</button>
               </div>
             </div>
             <div class="card-body">
