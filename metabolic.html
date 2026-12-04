@@ -20,13 +20,13 @@
     button { width: 100%; padding: 18px; margin-top: 25px; background: #2c3e50; color: white; border: none; border-radius: 8px; font-size: 20px; font-weight: bold; cursor: pointer; }
     .btn-secondary { background: #95a5a6; margin-top: 10px; }
     .btn-danger { background: #e74c3c; margin-top: 10px; }
-    .consent-content { border: 1px solid #ddd; padding: 18px; line-height: 1.9; border-radius: 8px; background: #fafafa; font-size: 19px; }
-    .patient-box { background: #f8f9fa; padding: 18px 20px; border-radius: 8px; margin-bottom: 15px; border-left: 6px solid #3498db;
-                   display: grid; grid-template-columns: max-content 1fr max-content 1fr; column-gap: 12px; row-gap: 10px; align-items: baseline; font-size: 22px; }
-    .patient-box .k { font-weight: bold; color: #555; text-align: right; }
-    .patient-box .v { color: #2c3e50; font-weight: bold; letter-spacing: 0.5px; }
-    .patient-box .v.name { color: #2980b9; }
-    @media (max-width: 600px) { .patient-box { grid-template-columns: max-content 1fr; font-size: 19px; } }
+    .consent-content { border: 1px solid #ddd; padding: 22px; line-height: 1.9; border-radius: 8px; background: #fafafa; font-size: 25px; }
+    #step2 { position: relative; }
+    .patient-box { position: absolute; top: 20px; right: 62px; border: 1px solid #7f8c8d; border-radius: 6px; background: #fff; padding: 8px 12px;
+                   display: grid; grid-template-columns: max-content max-content; column-gap: 8px; row-gap: 4px; font-size: 15px; line-height: 1.4; }
+    .patient-box .k { color: #555; }
+    .patient-box .v { color: #2c3e50; font-weight: bold; }
+    @media (max-width: 700px) { .patient-box { position: static; margin: 0 0 15px auto; width: max-content; } }
     .agree-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; font-size: 18px; font-weight: bold; }
     .agree-opt { display: flex; align-items: center; gap: 6px; padding: 4px 10px; cursor: pointer; }
     .agree-opt input { width: 20px; height: 20px; margin: 0; }
@@ -68,8 +68,8 @@
 
   <!-- 第二頁：同意書內容與簽名 -->
   <div id="step2" class="layer">
-    <div class="doc-head"><img id="logo2" alt="歐葉診所"><h1>全民健康保險代謝症候群防治計畫<br>收案同意書</h1></div>
     <div id="patient-info-summary" class="patient-box"></div>
+    <div class="doc-head"><img id="logo2" alt="歐葉診所"><h1>全民健康保險代謝症候群防治計畫<br>收案同意書</h1></div>
     <div class="consent-content">
       依照全民健康保險代謝症候群防治計畫，旨在慢性病形成前，由本院醫療團隊提供飲食、運動指導與定期追蹤，協助您改善代謝異常，預防三高及心血管疾病。
     </div>
@@ -247,10 +247,9 @@
       if (!date) return alert("請選擇日期！");
       currentData = { name: name, idNo: pId, medRecordNo: medNo, date: date };
       document.getElementById('patient-info-summary').innerHTML =
-        '<span class="k">姓名</span><span class="v name">' + escapeHtml(name) + '</span>' +
-        '<span class="k">病歷號</span><span class="v">' + (escapeHtml(medNo) || '—') + '</span>' +
-        '<span class="k">身分證字號</span><span class="v">' + escapeHtml(pId) + '</span>' +
-        '<span class="k">日期</span><span class="v">' + rocDate(date) + '</span>';
+        '<span class="k">姓名：</span><span class="v">' + escapeHtml(name) + '</span>' +
+        '<span class="k">病歷號：</span><span class="v">' + (escapeHtml(medNo) || '—') + '</span>' +
+        '<span class="k">日期：</span><span class="v">' + rocDate(date) + '</span>';
       document.querySelector('input[name="agree"][value="同意"]').checked = true; // 預設勾選同意
       paintAgree();
       clearSig();
