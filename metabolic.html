@@ -21,10 +21,15 @@
     .btn-secondary { background: #95a5a6; margin-top: 10px; }
     .btn-danger { background: #e74c3c; margin-top: 10px; }
     .consent-content { border: 1px solid #ddd; padding: 18px; line-height: 1.9; border-radius: 8px; background: #fafafa; font-size: 19px; }
-    .patient-box { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 17px; border-left: 5px solid #3498db; line-height: 1.7; }
-    .agree-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin: 22px 0 10px; font-size: 22px; font-weight: bold; }
-    .agree-opt { display: flex; align-items: center; gap: 10px; padding: 12px 18px; cursor: pointer; }
-    .agree-opt input { width: 30px; height: 30px; margin: 0; }
+    .patient-box { background: #f8f9fa; padding: 18px 20px; border-radius: 8px; margin-bottom: 15px; border-left: 6px solid #3498db;
+                   display: grid; grid-template-columns: max-content 1fr max-content 1fr; column-gap: 12px; row-gap: 10px; align-items: baseline; font-size: 22px; }
+    .patient-box .k { font-weight: bold; color: #555; text-align: right; }
+    .patient-box .v { color: #2c3e50; font-weight: bold; letter-spacing: 0.5px; }
+    .patient-box .v.name { color: #2980b9; }
+    @media (max-width: 600px) { .patient-box { grid-template-columns: max-content 1fr; font-size: 19px; } }
+    .agree-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; font-size: 18px; font-weight: bold; }
+    .agree-opt { display: flex; align-items: center; gap: 6px; padding: 4px 10px; cursor: pointer; }
+    .agree-opt input { width: 20px; height: 20px; margin: 0; }
     #sig-canvas {
       border: 2px dashed #bdc3c7; background-color: #fff;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cline x1='33.3%25' y1='0' x2='33.3%25' y2='100%25' stroke='%23dcdde1' stroke-width='2' stroke-dasharray='10,10' /%3E%3Cline x1='66.6%25' y1='0' x2='66.6%25' y2='100%25' stroke='%23dcdde1' stroke-width='2' stroke-dasharray='10,10' /%3E%3C/svg%3E");
@@ -242,8 +247,10 @@
       if (!date) return alert("請選擇日期！");
       currentData = { name: name, idNo: pId, medRecordNo: medNo, date: date };
       document.getElementById('patient-info-summary').innerHTML =
-        '<strong>病患姓名：</strong><span style="color:#2980b9;">' + escapeHtml(name) + '</span>　｜　<strong>病歷號：</strong>' + (escapeHtml(medNo) || '—') +
-        '<br><strong>身分證字號：</strong>' + escapeHtml(pId) + '　｜　<strong>日期：</strong>' + rocDate(date);
+        '<span class="k">姓名</span><span class="v name">' + escapeHtml(name) + '</span>' +
+        '<span class="k">病歷號</span><span class="v">' + (escapeHtml(medNo) || '—') + '</span>' +
+        '<span class="k">身分證字號</span><span class="v">' + escapeHtml(pId) + '</span>' +
+        '<span class="k">日期</span><span class="v">' + rocDate(date) + '</span>';
       document.querySelector('input[name="agree"][value="同意"]').checked = true; // 預設勾選同意
       paintAgree();
       clearSig();
