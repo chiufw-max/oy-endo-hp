@@ -22,11 +22,11 @@
     .btn-danger { background: #e74c3c; margin-top: 10px; }
     .consent-content { border: 1px solid #ddd; padding: 22px; line-height: 1.9; border-radius: 8px; background: #fafafa; font-size: 25px; }
     #step2 { position: relative; }
-    .patient-box { position: absolute; top: 20px; right: 62px; border: 1px solid #7f8c8d; border-radius: 6px; background: #fff; padding: 8px 12px;
-                   display: grid; grid-template-columns: max-content max-content; column-gap: 8px; row-gap: 4px; font-size: 15px; line-height: 1.4; }
+    .patient-box { position: absolute; top: 16px; right: 58px; border: 1px solid #95a5a6; border-radius: 4px; background: #fff; padding: 4px 8px;
+                   display: grid; grid-template-columns: max-content max-content; column-gap: 4px; row-gap: 1px; font-size: 12px; line-height: 1.35; }
     .patient-box .k { color: #555; }
     .patient-box .v { color: #2c3e50; font-weight: bold; }
-    @media (max-width: 700px) { .patient-box { position: static; margin: 0 0 15px auto; width: max-content; } }
+    @media (max-width: 740px) { .patient-box { position: static; margin: 0 0 15px auto; width: max-content; } }
     .agree-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; font-size: 18px; font-weight: bold; }
     .agree-opt { display: flex; align-items: center; gap: 6px; padding: 4px 10px; cursor: pointer; }
     .agree-opt input { width: 20px; height: 20px; margin: 0; }
@@ -232,6 +232,7 @@
       count.style.color = (len === 10) ? "#27ae60" : "#e74c3c";
     }
 
+    function shortRoc(iso) { const p = iso.split('-'); return (parseInt(p[0], 10) - 1911) + '/' + p[1] + '/' + p[2]; }
     function rocDate(iso) {
       const p = iso.split('-');
       return (parseInt(p[0], 10) - 1911) + " 年 " + parseInt(p[1], 10) + " 月 " + parseInt(p[2], 10) + " 日";
@@ -249,7 +250,7 @@
       document.getElementById('patient-info-summary').innerHTML =
         '<span class="k">姓名：</span><span class="v">' + escapeHtml(name) + '</span>' +
         '<span class="k">病歷號：</span><span class="v">' + (escapeHtml(medNo) || '—') + '</span>' +
-        '<span class="k">日期：</span><span class="v">' + rocDate(date) + '</span>';
+        '<span class="k">日期：</span><span class="v">' + shortRoc(date) + '</span>';
       document.querySelector('input[name="agree"][value="同意"]').checked = true; // 預設勾選同意
       paintAgree();
       clearSig();
