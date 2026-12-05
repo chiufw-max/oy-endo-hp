@@ -965,11 +965,14 @@
 
     function handleCompleteStep2(row, type, name) {
       currentRow = row; currentType = type;
+      // 🌟 退回二樓重做時，帶入之前存過的 P／D 劑量（沒存過就是空白）
+      const prev = currentPatients.find(x => x.row === row) || {};
+      const prevP = prev.pDose || '', prevD = prev.dDose || '';
       if (type === '大腸鏡') {
         document.getElementById('modal-name').innerText = name;
         document.getElementById('dose-modal').style.display = 'flex';
-        document.getElementById('val-p').innerText = ''; 
-        document.getElementById('val-d').innerText = '';
+        document.getElementById('val-p').innerText = prevP;
+        document.getElementById('val-d').innerText = prevD;
         document.getElementById('val-clip').innerText = '0';
         document.getElementById('val-needle').innerText = '0';
         setActiveInput('val-p', 'wrap-val-p');
@@ -979,8 +982,8 @@
         selectHp('有');
         document.getElementById('gastro-combine-colon').checked = false;
         toggleGastroDose();
-        document.getElementById('gastro-val-p').innerText = '';
-        document.getElementById('gastro-val-d').innerText = '';
+        document.getElementById('gastro-val-p').innerText = prevP;
+        document.getElementById('gastro-val-d').innerText = prevD;
         setActiveInput('gastro-val-p', 'wrap-gastro-val-p');
       } else {
         if (confirm(`確定要結束「${name}」的檢查嗎？`)) executeComplete('', '', null);
