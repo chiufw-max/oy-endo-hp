@@ -194,6 +194,21 @@
     .drug-display { border: 3px solid #9b59b6; background: #f4ecf7; border-radius: 16px; padding: 10px; margin-bottom: 8px; text-align: center; }
     .drug-display .v { font-size: 56px; font-weight: bold; color: #2c3e50; min-height: 66px; line-height: 66px; }
     .drug-preview { text-align: center; font-size: 18px; color: #6c3483; min-height: 26px; margin-bottom: 12px; font-weight: bold; }
+    /* 🌟 前一個看診日未完成卡片：置頂金色提醒＋清單視窗 */
+    .prev-banner{grid-column:1/-1;display:flex;align-items:center;gap:18px;background:linear-gradient(90deg,#fffbea,#fdeeb5);border:3px solid #d4a017;border-radius:18px;padding:18px 24px;cursor:pointer;box-shadow:0 6px 16px rgba(212,160,23,.28);animation:prevPulse 2s ease-in-out infinite}
+    @keyframes prevPulse{0%,100%{box-shadow:0 6px 16px rgba(212,160,23,.28)}50%{box-shadow:0 6px 26px rgba(212,160,23,.6)}}
+    .prev-banner .pb-icon{font-size:44px}
+    .prev-banner .pb-title{font-size:26px;font-weight:900;color:#8a6200}
+    .prev-banner .pb-sub{font-size:18px;color:#8c7a3e;margin-top:4px}
+    .prev-banner .pb-chip{display:inline-block;background:#fff;border:1px solid #d4a017;color:#8a6200;border-radius:999px;padding:2px 12px;margin:6px 6px 0 0;font-size:16px;font-weight:bold}
+    .prev-banner .pb-go{margin-left:auto;background:linear-gradient(135deg,#e6b422,#c9970c);color:#fff;font-size:22px;font-weight:bold;border-radius:14px;padding:14px 22px;white-space:nowrap}
+    #prev-modal{position:fixed;inset:0;background:rgba(44,62,80,.75);display:none;align-items:flex-start;justify-content:center;z-index:950;overflow:auto;padding:30px}
+    #prev-modal .pm-box{background:#f4f6f9;border-radius:22px;width:min(1100px,96vw);padding:24px 28px 30px}
+    #prev-modal .pm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    #prev-modal .pm-head h2{margin:0;color:#8a6200;font-size:28px}
+    #prev-modal .pm-close{font-size:20px;padding:10px 20px;border:none;border-radius:12px;background:#95a5a6;color:#fff;font-weight:bold;cursor:pointer}
+    #prev-modal .pm-note{color:#7f8c8d;font-size:17px;margin-bottom:18px}
+    #prev-modal .card{border:3px dashed #d4a017}
   </style>
 </head>
 <body>
@@ -292,6 +307,12 @@
       </div>
     </div>
   </div>
+
+  <div id="prev-modal"><div class="pm-box">
+    <div class="pm-head"><h2 id="prev-modal-title"></h2><button class="pm-close" onclick="closePrevModal()">✕ 關閉</button></div>
+    <div class="pm-note">操作方式跟平常一樣：按「結束檢查」輸入劑量即可。同意書與檔名的日期維持原本檢查那天。</div>
+    <div id="prev-card-container" class="card-container"></div>
+  </div></div>
 
   <div id="gastro-modal" class="modal-overlay">
     <div class="modal-content" style="width: 820px; max-width: 95%;">
@@ -816,10 +837,31 @@
     }
 
     let currentPatients = []; // 🌟 最近一次成功載入的卡片（給生命徵象流程判斷用）
+    let prevInfo = null;      // 🌟 前一個看診日還沒結束的卡片 { date, label, items }
+    function maskName(n) { n = String(n || ''); if (n.length <= 1) return n; return n.length === 2 ? n[0] + '○' : n[0] + '○'.repeat(n.length - 2) + n[n.length - 1]; }
+    function openPrevModal() { document.getElementById('prev-modal').style.display = 'flex'; }
+    function closePrevModal() { document.getElementById('prev-modal').style.display = 'none'; }
+    function renderPrev() {
+      const items = prevInfo ? prevInfo.items : [];
+      if (!items.length) { closePrevModal(); document.getElementById('prev-card-container').innerHTML = ''; return; }
+      const chips = items.map(p => `<span class="pb-chip">${maskName(p.name)}・${p.type}</span>`).join('');
+      document.getElementById('card-container').insertAdjacentHTML('afterbegin', `<div class="prev-banner" onclick="openPrevModal()">
+        <div class="pb-icon">⏳</div>
+        <div><div class="pb-title">${prevInfo.label} 還有 ${items.length} 張卡片未完成</div>
+        <div class="pb-sub">完成後這個提醒才會消失</div><div>${chips}</div></div>
+        <div class="pb-go">點我處理 ›</div></div>`);
+      document.getElementById('prev-modal-title').innerText = `⏳ ${prevInfo.label} 未完成卡片（${items.length}）`;
+      renderCards(items, 'prev-card-container');
+    }
     function loadPatients() { 
       callGAS("getPendingPatients")
         .then(res => {
-          if(res.status === "success") { currentPatients = res.data; renderCards(res.data); }
+          if(res.status === "success") {
+            prevInfo = (res.prev && Array.isArray(res.prev.items)) ? res.prev : null;
+            currentPatients = res.data.concat(prevInfo ? prevInfo.items : []); // 🌟 前一天未完成的卡片也放進來，按鈕才找得到
+            renderCards(res.data);
+            renderPrev();
+          }
         })
         .catch(err => {
           console.error(err);
@@ -855,14 +897,15 @@
       return tagsHtml;
     }
 
-    function renderCards(patients) {
-      const container = document.getElementById('card-container');
-      const timeDisplay = document.getElementById('last-update');
+    function renderCards(patients, containerId) {
+      const isPrev = !!containerId; // 🌟 前一天未完成卡片的清單視窗也共用這個函式
+      const container = document.getElementById(containerId || 'card-container');
+      const timeDisplay = isPrev ? null : document.getElementById('last-update');
       
       const now = new Date();
       const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0') + ":" + now.getSeconds().toString().padStart(2, '0');
       if (timeDisplay) timeDisplay.innerText = "最後更新時間：" + timeStr + " (每 10 分鐘自動刷新)";
-      lastGoodUpdate = timeStr; // 🌟 記住最後一次成功載入的時間
+      if (!isPrev) lastGoodUpdate = timeStr; // 🌟 記住最後一次成功載入的時間
 
       container.innerHTML = '';
       if (patients.length === 0) {
@@ -982,7 +1025,7 @@
         document.getElementById('gastro-modal').style.display = 'flex';
         selectHp('有');
         // 🌟 同一位病人今天還有「大腸鏡」卡片沒結束 → 自動勾「合併」並鎖住，胃鏡不輸入劑量，總量記在大腸鏡同意書
-        const pendingColon = !!prev.idNo && currentPatients.some(x => x.row !== row && x.idNo === prev.idNo && x.type === '大腸鏡');
+        const pendingColon = !!prev.idNo && currentPatients.some(x => x.row !== row && x.idNo === prev.idNo && x.date === prev.date && x.type === '大腸鏡');
         const combineBox = document.getElementById('gastro-combine-colon');
         combineBox.checked = pendingColon;
         combineBox.disabled = pendingColon;
@@ -1231,7 +1274,7 @@
     function hasPre(p) { return !!(p.preBP && p.prePulse && p.preSpO2); }
     function hasPost(p) { return !!(p.postBP && p.postPulse && p.postSpO2); }
     // 同一位病人今天是否還有「其他」無痛卡片在名單上；沒有 → 這張是最後一張，結束時要填檢查後
-    function isLastSedationCard(p) { return !currentPatients.some(x => x.row !== p.row && x.idNo === p.idNo && isSedation(x.allItems)); }
+    function isLastSedationCard(p) { return !currentPatients.some(x => x.row !== p.row && x.idNo === p.idNo && x.date === p.date && isSedation(x.allItems)); }
     function vitalsText(bp, pulse, spo2) { return `${bp}・${pulse}・${spo2}%`; }
 
     // 無痛／好腸胃且還沒量檢查前 → 卡片底部多一顆「開始檢查」鈕（與「結束檢查」同一列）
@@ -1324,7 +1367,7 @@
           const res = await callGAS("saveVitals", { rowNum: p.row, phase: ph, bp: v.bp, pulse: v.pulse, spo2: v.spo2 });
           if (res.status !== 'success') throw new Error(res.message || '儲存失敗');
           // 同病人今天的卡片本地也先更新，讓後續流程判斷正確
-          currentPatients.forEach(x => { if (x.row === p.row || x.idNo === p.idNo) { if (ph === 'pre') { x.preBP = v.bp; x.prePulse = v.pulse; x.preSpO2 = v.spo2; } else { x.postBP = v.bp; x.postPulse = v.pulse; x.postSpO2 = v.spo2; } } });
+          currentPatients.forEach(x => { if (x.row === p.row || (x.idNo === p.idNo && x.date === p.date)) { if (ph === 'pre') { x.preBP = v.bp; x.prePulse = v.pulse; x.preSpO2 = v.spo2; } else { x.postBP = v.bp; x.postPulse = v.pulse; x.postSpO2 = v.spo2; } } });
         }
         document.getElementById('loadingOverlay').style.display = 'none';
         closeVitalsModal();
