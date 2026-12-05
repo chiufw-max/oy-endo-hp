@@ -312,6 +312,7 @@
             <input type="checkbox" id="gastro-combine-colon" onchange="toggleGastroDose()" style="width:22px; height:22px; cursor: pointer;">
             病患也有做大腸鏡<br>(劑量將總和在大腸鏡同意書)
           </label>
+          <div id="gastro-combine-lock-note" style="display:none; margin:-8px 0 15px; color:#c0392b; font-weight:bold; font-size:15px;">🔒 這位病人今天還有大腸鏡未結束，已自動合併：請在大腸鏡結束時輸入胃鏡＋大腸鏡的總劑量</div>
 
           <div id="gastro-dose-area" style="transition: 0.3s;">
             <div class="input-row" style="margin-bottom: 15px;">
@@ -980,10 +981,19 @@
         document.getElementById('gastro-modal-name').innerText = name;
         document.getElementById('gastro-modal').style.display = 'flex';
         selectHp('有');
-        document.getElementById('gastro-combine-colon').checked = false;
+        // 🌟 同一位病人今天還有「大腸鏡」卡片沒結束 → 自動勾「合併」並鎖住，胃鏡不輸入劑量，總量記在大腸鏡同意書
+        const pendingColon = !!prev.idNo && currentPatients.some(x => x.row !== row && x.idNo === prev.idNo && x.type === '大腸鏡');
+        const combineBox = document.getElementById('gastro-combine-colon');
+        combineBox.checked = pendingColon;
+        combineBox.disabled = pendingColon;
+        combineBox.parentElement.style.opacity = pendingColon ? '0.75' : '1';
+        combineBox.parentElement.style.pointerEvents = pendingColon ? 'none' : 'auto';
+        document.getElementById('gastro-combine-lock-note').style.display = pendingColon ? 'block' : 'none';
         toggleGastroDose();
-        document.getElementById('gastro-val-p').innerText = prevP;
-        document.getElementById('gastro-val-d').innerText = prevD;
+        if (!pendingColon) {
+          document.getElementById('gastro-val-p').innerText = prevP;
+          document.getElementById('gastro-val-d').innerText = prevD;
+        }
         setActiveInput('gastro-val-p', 'wrap-gastro-val-p');
       } else {
         if (confirm(`確定要結束「${name}」的檢查嗎？`)) executeComplete('', '', null);
