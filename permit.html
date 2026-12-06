@@ -388,7 +388,7 @@
       else { clearMrnFilled(); setMrnStatus('fail', '請先輸入病歷號或身分證字號'); return; }
       const seq = ++mrnSeq;
       btn.disabled = true; btn.style.opacity = '0.6'; btn.innerText = '查詢中…';
-      setMrnStatus('wait', '🔍 查詢中…（約 2～3 秒）');
+      setMrnStatus('wait', '🔍 查詢中…');
       let r;
       try { r = await OyFill.find(q); }
       finally { btn.disabled = false; btn.style.opacity = ''; btn.innerText = '🔍 帶入資料'; }

@@ -97,8 +97,8 @@
     <!-- 慢箋切結書要填的內容 -->
     <div id="sec-chronic" class="type-sec">
       <h3>📋 切結書內容</h3>
-      <div class="hint">勾選病患的特殊情況（可複選），再填寫相關資料</div>
-      <div class="sit" id="sit-abroad"><label><input type="checkbox" id="c-abroad" onchange="paintSit()">預定出國（預定出國超過 2 個月）</label>
+      <div class="hint">勾選病患的特殊情況（擇一），再填寫相關資料</div>
+      <div class="sit" id="sit-abroad"><label><input type="checkbox" id="c-abroad" onchange="pickSit(this)">預定出國（預定出國超過 2 個月）</label>
         <div class="sub">
           <label class="field-label">出國目的地</label><input type="text" id="c-dest">
           <div class="grid2">
@@ -106,12 +106,12 @@
             <div><label class="field-label">預定返國日期 <span style="font-weight:normal; color:#999; font-size:14px;">（預設出國日＋60 天）</span></label><input type="date" id="c-backDate"></div>
           </div>
         </div></div>
-      <div class="sit" id="sit-island"><label><input type="checkbox" id="c-island" onchange="paintSit()">返回離島地區</label>
+      <div class="sit" id="sit-island"><label><input type="checkbox" id="c-island" onchange="pickSit(this)">返回離島地區</label>
         <div class="sub">
           <label class="field-label">離島地區別</label><input type="text" id="c-islandName" placeholder="例如：澎湖、金門、馬祖">
           <label class="field-label">地址</label><input type="text" id="c-islandAddr">
         </div></div>
-      <div class="sit" id="sit-seaman"><label><input type="checkbox" id="c-seaman" onchange="paintSit()">遠洋漁船或國際航線船舶船員，出海作業期間</label>
+      <div class="sit" id="sit-seaman"><label><input type="checkbox" id="c-seaman" onchange="pickSit(this)">遠洋漁船或國際航線船舶船員，出海作業期間</label>
         <div class="sub">
           <label class="field-label">服務船公司</label><input type="text" id="c-shipCo">
           <div class="grid2">
@@ -119,7 +119,7 @@
             <div><label class="field-label">預定返國日期</label><input type="date" id="c-seaBack"></div>
           </div>
         </div></div>
-      <div class="sit" id="sit-rare"><label><input type="checkbox" id="c-rare" onchange="paintSit()">罕見疾病病人</label>
+      <div class="sit" id="sit-rare"><label><input type="checkbox" id="c-rare" onchange="pickSit(this)">罕見疾病病人</label>
         <div class="sub">
           <label class="field-label">罕見疾病名稱</label><input type="text" id="c-rareName">
           <div class="hint">本藥局如得逕依病人健保卡重大傷病身分註記辨識，則可免為切結</div>
@@ -189,6 +189,8 @@
     // 與電子同意書系統使用同一個 GAS 後端與同一組診所授權密碼
     const API_URL = "https://script.google.com/macros/s/AKfycbzPr9iaO6jESxJGhxiHddy2BKK0yvdxXIoxT4XCjNYlfu0O6nsX02-uUzy8apGf1f85Mw/exec";
     const CLINIC_NAME = "歐葉豐原診所";
+    const CHRONIC_LOGO = "orange_logo.png"; // 一次領藥切結書的 LOGO（豐原＝橘井藥局；空白＝用診所 LOGO）
+    let CLINIC_LOGO = "";
     const USE_HIS = true; // true＝豐原：帶入資料改查總機「病患加密資料」；false＝西屯：標籤系統
     const STAFF = ["藥師陳茂根", "藥師李芷君"]; // 慢箋切結書「經辦人員」下拉選項
     const CHRONIC_ORG = "橘井藥局"; // 慢箋切結書的抬頭單位（豐原＝橘井藥局）
@@ -246,7 +248,8 @@
       if (window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches) {
         $('fsBtn').style.display = 'none';
       }
-      $('logo2').src = $('logo1').src; // 同一張 LOGO 不重複放兩份
+      CLINIC_LOGO = $('logo1').src;
+      $('logo2').src = CLINIC_LOGO; // 同一張 LOGO 不重複放兩份
       $('signDate').value = todayStr();
       STAFF.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; $('c-staff').appendChild(o); });
       let token = localStorage.getItem("clinic_token");
@@ -297,8 +300,13 @@
     }
 
     // ===== 選同意書種類 =====
+    function setLogo(t) {
+      const src = (t === 'chronic' && CHRONIC_LOGO) ? CHRONIC_LOGO : CLINIC_LOGO;
+      if (src) { $('logo1').src = src; $('logo2').src = src; }
+    }
     function showTypeSec() {
       const t = $('formType').value;
+      setLogo(t);
       $('sec-chronic').style.display = t === 'chronic' ? 'block' : 'none';
       $('sec-hcv').style.display = t === 'hcv' ? 'block' : 'none';
     }
@@ -311,6 +319,11 @@
       const p = out.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] + 60);
       autoBack = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       back.value = autoBack;
+    }
+    // 特殊情況只能擇一：勾了一項就取消其他項
+    function pickSit(el) {
+      if (el.checked) ['abroad', 'island', 'seaman', 'rare'].forEach(k => { if ($('c-' + k) !== el) $('c-' + k).checked = false; });
+      paintSit();
     }
     function paintSit() { ['abroad', 'island', 'seaman', 'rare'].forEach(k => $('sit-' + k).classList.toggle('on', $('c-' + k).checked)); }
     function isProxy() { return document.querySelector('input[name="h-signer"]:checked').value === 'proxy'; }
@@ -376,7 +389,7 @@
       else { clearMrnFilled(); setMrnStatus('fail', USE_HIS ? '請先輸入病歷號或身分證字號' : '請先輸入病歷號'); return; }
       const seq = ++mrnSeq;
       btn.disabled = true; btn.style.opacity = '0.6'; btn.innerText = '查詢中…';
-      setMrnStatus('wait', USE_HIS ? '🔍 查詢中…（約 2～3 秒）' : '🔍 比對病歷號中…');
+      setMrnStatus('wait', USE_HIS ? '🔍 查詢中…' : '🔍 比對病歷號中…');
       let r;
       try {
         if (USE_HIS) {
@@ -439,7 +452,7 @@
                   islandName: val('c-islandName'), islandAddr: val('c-islandAddr'),
                   shipCo: val('c-shipCo'), seaDate: adSlash($('c-seaDate').value), seaBack: adSlash($('c-seaBack').value),
                   rareName: val('c-rareName'), birthday: val('c-birthday'), phone: val('c-phone'), staff: val('c-staff') };
-        if (!(extra.abroad || extra.island || extra.seaman || extra.rare)) return alert("請至少勾選一種特殊情況！");
+        if (!(extra.abroad || extra.island || extra.seaman || extra.rare)) return alert("請勾選一種特殊情況！");
       } else if (t === 'hcv') {
         extra = { address: val('h-address'), phone: val('h-phone'), proxy: isProxy() };
         if (extra.proxy) {
@@ -455,6 +468,7 @@
         '<span class="k">病歷號：</span><span class="v">' + (escapeHtml(medNo) || '—') + '</span>' +
         '<span class="k">日期：</span><span class="v">' + shortRoc(date) + '</span>';
       $('s2title').innerHTML = FORMS[t].title;
+      setLogo(t);
       renderContent(t, currentData);
       $('agreeRow').style.display = t === 'metabolic' ? 'flex' : 'none';
       document.querySelector('input[name="agree"][value="同意"]').checked = true; // 代謝：預設勾選同意
@@ -491,11 +505,24 @@
       $('optNo').classList.toggle('on', v === '不同意');
     }
 
+    function trimmedSignature() {
+      const w = canvas.width, h = canvas.height, px = ctx.getImageData(0, 0, w, h).data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (px[(y * w + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      if (x1 < 0) return canvas.toDataURL('image/png');
+      const pad = 8; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+      const out = document.createElement('canvas'); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+      out.getContext('2d').drawImage(canvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+      return out.toDataURL('image/png');
+    }
+
     function submitConsent() {
       var blank = document.createElement('canvas'); blank.width = canvas.width; blank.height = canvas.height;
       if (canvas.toDataURL() === blank.toDataURL()) return alert("請完成簽名後再送出！");
       if (currentType === 'metabolic') currentData.agree = document.querySelector('input[name="agree"]:checked').value;
-      var sig = canvas.toDataURL('image/png');
+      var sig = trimmedSignature(); // 裁掉簽名四周的空白，PDF 上簽名才會貼齊「簽名：」
       var btn = $('submitBtn');
       btn.disabled = true;
       $('loadingOverlay').style.display = 'flex';
