@@ -99,8 +99,8 @@
         <div class="sub">
           <label class="field-label">出國目的地</label><input type="text" id="c-dest">
           <div class="grid2">
-            <div><label class="field-label">預定出國日期</label><input type="date" id="c-outDate"></div>
-            <div><label class="field-label">預定返國日期</label><input type="date" id="c-backDate"></div>
+            <div><label class="field-label">預定出國日期</label><input type="date" id="c-outDate" onchange="autoBackDate()"></div>
+            <div><label class="field-label">預定返國日期 <span style="font-weight:normal; color:#999; font-size:14px;">（預設出國日＋60 天）</span></label><input type="date" id="c-backDate"></div>
           </div>
         </div></div>
       <div class="sit" id="sit-island"><label><input type="checkbox" id="c-island" onchange="paintSit()">返回離島地區</label>
@@ -119,14 +119,14 @@
       <div class="sit" id="sit-rare"><label><input type="checkbox" id="c-rare" onchange="paintSit()">罕見疾病病人</label>
         <div class="sub">
           <label class="field-label">罕見疾病名稱</label><input type="text" id="c-rareName">
-          <div class="hint">本診所如得逕依病人健保卡重大傷病身分註記辨識，則可免為切結</div>
+          <div class="hint">本藥局如得逕依病人健保卡重大傷病身分註記辨識，則可免為切結</div>
         </div></div>
       <div class="grid2">
         <div><label class="field-label">出生日期</label><input type="text" id="c-birthday" placeholder="例如：民國 65 年 1 月 2 日"></div>
         <div><label class="field-label">聯絡電話</label><input type="tel" id="c-phone"></div>
       </div>
-      <label class="field-label">經辦人員 <span style="font-weight:normal; color:#999;">（選填，領藥日期自動帶入上方日期）</span></label>
-      <input type="text" id="c-staff">
+      <label class="field-label">經辦人員 <span style="font-weight:normal; color:#999;">（領藥日期自動帶入上方日期）</span></label>
+      <select id="c-staff"><option value="">（空白）</option></select>
     </div>
 
     <!-- C 肝同意書要填的內容 -->
@@ -184,6 +184,8 @@
     // 與電子同意書系統使用同一個 GAS 後端與同一組診所授權密碼
     const API_URL = "https://script.google.com/macros/s/AKfycbzPr9iaO6jESxJGhxiHddy2BKK0yvdxXIoxT4XCjNYlfu0O6nsX02-uUzy8apGf1f85Mw/exec";
     const CLINIC_NAME = "歐葉豐原診所";
+    const STAFF = ["藥師陳茂根", "藥師李芷君"]; // 慢箋切結書「經辦人員」下拉選項
+    const CHRONIC_ORG = "橘井藥局"; // 慢箋切結書的抬頭單位（豐原＝橘井藥局）
     const FORMS = {
       metabolic: { title: '全民健康保險代謝症候群防治計畫<br>收案同意書' },
       chronic:   { title: '一次領取慢性病連續處方箋總給藥量<br>切 結 書' },
@@ -239,6 +241,7 @@
       }
       $('logo2').src = $('logo1').src; // 同一張 LOGO 不重複放兩份
       $('signDate').value = todayStr();
+      STAFF.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; $('c-staff').appendChild(o); });
       let token = localStorage.getItem("clinic_token");
       if (!token) {
         token = prompt("🔒 系統已上鎖：\n請輸入歐葉診所專屬授權密碼：");
@@ -291,6 +294,16 @@
       const t = $('formType').value;
       $('sec-chronic').style.display = t === 'chronic' ? 'block' : 'none';
       $('sec-hcv').style.display = t === 'hcv' ? 'block' : 'none';
+    }
+    // 選了預定出國日期 → 預定返國日期自動帶出國日＋60 天（返國日空白、或還是上次自動帶的值才覆蓋）
+    let autoBack = '';
+    function autoBackDate() {
+      const out = $('c-outDate').value, back = $('c-backDate');
+      if (!out) return;
+      if (back.value && back.value !== autoBack) return;
+      const p = out.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] + 60);
+      autoBack = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      back.value = autoBack;
     }
     function paintSit() { ['abroad', 'island', 'seaman', 'rare'].forEach(k => $('sit-' + k).classList.toggle('on', $('c-' + k).checked)); }
     function isProxy() { return document.querySelector('input[name="h-signer"]:checked').value === 'proxy'; }
@@ -406,13 +419,13 @@
       } else if (t === 'chronic') {
         const line = (on, title, detail) => on ? '<div class="sit-line">☑ ' + title + '</div>' + (detail ? '<div class="sit-detail">' + detail + '</div>' : '') : '';
         const kv = pairs => pairs.filter(p => p[1]).map(p => p[0] + '：' + e(p[1])).join('　');
-        box.innerHTML = '本人持慢性病連續處方箋於' + CLINIC_NAME + '領藥，因有下列特殊情況：' +
+        box.innerHTML = '本人持慢性病連續處方箋於' + CHRONIC_ORG + '領藥，因有下列特殊情況：' +
           line(x.abroad, '預定出國（預定出國超過 2 個月）', kv([['出國目的地', x.dest], ['預定出國日期', x.outDate], ['預定返國日期', x.backDate]])) +
           line(x.island, '返回離島地區', kv([['離島地區別', x.islandName], ['地址', x.islandAddr]])) +
           line(x.seaman, '遠洋漁船或國際航線船舶船員，出海作業期間', kv([['服務船公司', x.shipCo], ['出海日期', x.seaDate], ['預定返國日期', x.seaBack]])) +
           line(x.rare, '罕見疾病病人', kv([['罕見疾病名稱', x.rareName]])) +
           '<div style="margin-top:14px;">無法或不便領取第 2 個月及第 3 個月用藥，擬一次領取本慢性病連續處方箋之總給藥量，特立書為憑。</div>' +
-          '<div style="margin-top:10px;">此致　<b>' + CLINIC_NAME + '</b></div>';
+          '<div style="margin-top:10px;">此致　<b>' + CHRONIC_ORG + '</b></div>';
       } else {
         box.innerHTML = '本人 <b><u>' + e(d.name) + '</u></b>，在健保資源有限下，因醫療需要並配合健保政策，經醫師說明 C 型肝炎全口服新藥健保給付所訂定之給付規定，本人充分瞭解內容並同意遵守相關規定：' +
           '<ol>' + HCV_ITEMS.map(s => '<li>' + s + '</li>').join('') + '</ol>';
@@ -458,7 +471,7 @@
       document.querySelectorAll('#step1 input[type="text"], #step1 input[type="tel"], #step1 input[type="date"]').forEach(el => el.value = '');
       document.querySelectorAll('#step1 input[type="checkbox"]').forEach(el => el.checked = false);
       document.querySelector('input[name="h-signer"][value="self"]').checked = true;
-      $('formType').value = '';
+      $('formType').value = ''; $('c-staff').value = ''; autoBack = '';
       $('signDate').value = todayStr();
       updateIdCount('idNo', 'idCount'); updateIdCount('signerId', 'signerCount');
       paintSit(); paintSigner(); showTypeSec();
