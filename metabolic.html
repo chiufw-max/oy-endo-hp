@@ -186,6 +186,7 @@
     const CLINIC_NAME = "歐葉豐原診所";
     const STAFF = ["藥師陳茂根", "藥師李芷君"]; // 慢箋切結書「經辦人員」下拉選項
     const CHRONIC_ORG = "橘井藥局"; // 慢箋切結書的抬頭單位（豐原＝橘井藥局）
+    const CHRONIC_TO = "橘井藥局";   // 慢箋切結書「此致」
     const FORMS = {
       metabolic: { title: '全民健康保險代謝症候群防治計畫<br>收案同意書' },
       chronic:   { title: '一次領取慢性病連續處方箋總給藥量<br>切 結 書' },
@@ -425,7 +426,7 @@
           line(x.seaman, '遠洋漁船或國際航線船舶船員，出海作業期間', kv([['服務船公司', x.shipCo], ['出海日期', x.seaDate], ['預定返國日期', x.seaBack]])) +
           line(x.rare, '罕見疾病病人', kv([['罕見疾病名稱', x.rareName]])) +
           '<div style="margin-top:14px;">無法或不便領取第 2 個月及第 3 個月用藥，擬一次領取本慢性病連續處方箋之總給藥量，特立書為憑。</div>' +
-          '<div style="margin-top:10px;">此致　<b>' + CHRONIC_ORG + '</b></div>';
+          '<div style="margin-top:10px;">此致　<b>' + CHRONIC_TO + '</b></div>';
       } else {
         box.innerHTML = '本人 <b><u>' + e(d.name) + '</u></b>，在健保資源有限下，因醫療需要並配合健保政策，經醫師說明 C 型肝炎全口服新藥健保給付所訂定之給付規定，本人充分瞭解內容並同意遵守相關規定：' +
           '<ol>' + HCV_ITEMS.map(s => '<li>' + s + '</li>').join('') + '</ol>';
