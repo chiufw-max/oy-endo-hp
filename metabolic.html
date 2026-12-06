@@ -370,6 +370,7 @@
       count.style.color = (len === 10) ? "#27ae60" : "#e74c3c";
     }
 
+    function adSlash(iso) { return iso ? iso.replace(/-/g, '/') : ''; } // 西元年/月/日（出國、返國、出海日期用）
     function shortRoc(iso) { if (!iso) return ''; const p = iso.split('-'); return (parseInt(p[0], 10) - 1911) + '/' + p[1] + '/' + p[2]; }
     function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     const ID_RE = /^[A-Z][0-9A-Z][0-9]{8}$/;
@@ -383,9 +384,9 @@
       var extra = {};
       if (t === 'chronic') {
         extra = { abroad: $('c-abroad').checked, island: $('c-island').checked, seaman: $('c-seaman').checked, rare: $('c-rare').checked,
-                  dest: val('c-dest'), outDate: shortRoc($('c-outDate').value), backDate: shortRoc($('c-backDate').value),
+                  dest: val('c-dest'), outDate: adSlash($('c-outDate').value), backDate: adSlash($('c-backDate').value),
                   islandName: val('c-islandName'), islandAddr: val('c-islandAddr'),
-                  shipCo: val('c-shipCo'), seaDate: shortRoc($('c-seaDate').value), seaBack: shortRoc($('c-seaBack').value),
+                  shipCo: val('c-shipCo'), seaDate: adSlash($('c-seaDate').value), seaBack: adSlash($('c-seaBack').value),
                   rareName: val('c-rareName'), birthday: val('c-birthday'), phone: val('c-phone'), staff: val('c-staff') };
         if (!(extra.abroad || extra.island || extra.seaman || extra.rare)) return alert("請至少勾選一種特殊情況！");
       } else if (t === 'hcv') {
