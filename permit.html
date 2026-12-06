@@ -92,8 +92,9 @@
     <label class="field-label">病歷號</label>
     <div style="display:flex; gap:8px; align-items:stretch;">
       <input type="tel" id="medRecordNo" placeholder="請輸入病歷號" style="flex:1;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
-      <button type="button" onclick="lookupMrn()" style="width:auto; margin-top:8px; padding:0 18px; font-size:17px; white-space:nowrap; background:#2980b9;">🔍 帶入資料</button>
+      <button type="button" id="lookupBtn" onclick="lookupMrn()" style="width:auto; margin-top:8px; padding:0 18px; font-size:17px; white-space:nowrap; background:#2980b9;">🔍 帶入資料</button>
     </div>
+    <div style="font-size:13px; color:#7f8c8d; margin-top:4px;">輸入病歷號，或只填下方身分證字號，再按「帶入資料」</div>
     <div id="mrnStatus" style="display:none; margin-top:8px; padding:10px 12px; border-radius:8px; font-size:16px; font-weight:bold; line-height:1.5;"></div>
     
     <label class="field-label">病患身分證字號 <span id="idCount" style="font-size:14px; font-weight:normal;">(0/10)</span></label>
@@ -194,6 +195,8 @@
 
   <button class="fullscreen-btn" id="fsBtn" onclick="toggleFullScreen()">⛶</button>
 
+  <script src="patient-lookup.js"></script>
+  <script src="patient-ui.js"></script>
   <script>
     // 🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟🌟
     // 請將下方引號內的網址，換成您剛剛重新部署「主系統GAS」獲得的 /exec 網址
@@ -351,15 +354,20 @@
       if(n === 3) setTimeout(initCanvas, 100);
     }
 
-    // ===== 病歷號帶入：按「帶入資料」才查（資料來自標籤系統），帶入姓名、身分證字號；帶不出來時顯示原因，改手動輸入 =====
+    // ===== 帶入資料：按「帶入資料」才查。資料來自總機「病患加密資料」（patient-ui.js，在這台平板解密）=====
+    //   病歷號或身分證擇一；帶入姓名、身分證字號、病歷號。帶不出來時顯示原因，改手動輸入
     let mrnSeq = 0;
-    let mrnFilled = null; // 上一次由「帶入資料」填進去的姓名／身分證字號
-    // 對應失敗時：把上一次帶入的姓名、身分證字號清空（員工之後自己改過的欄位不動），避免留著前一位病人的資料
-    function clearMrnFilled() {
+    let mrnFilled = null; // 上一次由「帶入資料」填進去的值
+    // 對應失敗時：把上一次帶入、之後沒被改過的欄位清空，避免留著前一位病人的資料（這次拿來查詢的欄位不清）
+    function clearMrnFilled(keep) {
       if (!mrnFilled) return;
-      const n = document.getElementById('name'), i = document.getElementById('idNo');
-      if (n.value === mrnFilled.name) n.value = '';
-      if (i.value === mrnFilled.idNo) { i.value = ''; updateIdCount('idNo', 'idCount'); }
+      const f = { name: 'name', idNo: 'idNo', mrn: 'medRecordNo' };
+      Object.keys(f).forEach(function (k) {
+        if (k === keep || mrnFilled[k] === undefined) return;
+        const el = document.getElementById(f[k]);
+        if (el.value === mrnFilled[k]) el.value = '';
+      });
+      updateIdCount('idNo', 'idCount');
       mrnFilled = null;
     }
     function setMrnStatus(kind, msg) {
@@ -369,27 +377,34 @@
       el.style.background = sty[0]; el.style.color = sty[1]; el.style.border = '1px solid ' + sty[2];
       el.innerText = msg; el.style.display = 'block';
     }
-    function lookupMrn() {
-      const mrn = document.getElementById('medRecordNo').value.trim();
-      if (!mrn) { clearMrnFilled(); setMrnStatus('fail', '請先輸入病歷號'); return; }
+    async function lookupMrn() {
+      const btn = document.getElementById('lookupBtn');
+      if (btn.disabled) return;
+      const mrnEl = document.getElementById('medRecordNo'), idEl = document.getElementById('idNo');
+      const mrn = mrnEl.value.trim(), idv = idEl.value.trim().toUpperCase();
+      let q, keep;
+      if (mrn) { q = { mrn: mrn }; keep = 'mrn'; }
+      else if (idv) { q = { idNo: idv }; keep = 'idNo'; }
+      else { clearMrnFilled(); setMrnStatus('fail', '請先輸入病歷號或身分證字號'); return; }
       const seq = ++mrnSeq;
-      setMrnStatus('wait', '🔍 比對病歷號中…');
-      callGAS("lookupPatientByMrn", { mrn: mrn })
-        .then(res => {
-          if (seq !== mrnSeq) return; // 已經改查別的病歷號，或員工已繼續填寫
-          const d = (res && res.result) ? res : ((res && res.data) || {}); // 這頁的 callGAS 會直接回傳 data
-          if (d.result === 'ok') {
-            document.getElementById('name').value = d.name;
-            document.getElementById('idNo').value = d.idNo;
-            updateIdCount('idNo', 'idCount');
-            mrnFilled = { name: document.getElementById('name').value, idNo: document.getElementById('idNo').value };
-            setMrnStatus('ok', '✅ 已帶入：' + d.name + '（請核對姓名與身分證字號）');
-          } else {
-            clearMrnFilled();
-            setMrnStatus('fail', '⚠ 對應失敗：' + (d.message || '無法帶入') );
-          }
-        })
-        .catch(err => { if (seq === mrnSeq) { clearMrnFilled(); setMrnStatus('fail', '⚠ 對應失敗：' + err.message + '。請手動輸入'); } });
+      btn.disabled = true; btn.style.opacity = '0.6'; btn.innerText = '查詢中…';
+      setMrnStatus('wait', '🔍 查詢中…（約 2～3 秒）');
+      let r;
+      try { r = await OyFill.find(q); }
+      finally { btn.disabled = false; btn.style.opacity = ''; btn.innerText = '🔍 帶入資料'; }
+      if (seq !== mrnSeq) return;
+      if (r.ok) {
+        const p = r.p;
+        document.getElementById('name').value = p.name;
+        idEl.value = p.idNo.toUpperCase();
+        if (p.mrn) mrnEl.value = String(p.mrn).replace(/[^0-9]/g, '');
+        updateIdCount('idNo', 'idCount');
+        mrnFilled = { name: document.getElementById('name').value, idNo: idEl.value, mrn: mrnEl.value };
+        setMrnStatus('ok', '✅ 已帶入：' + p.name + '（請核對姓名與身分證字號）');
+      } else {
+        clearMrnFilled(keep);
+        setMrnStatus('fail', '⚠ ' + r.msg);
+      }
     }
     // 對應成功／失敗的訊息：員工繼續打字，或移到其他欄位，就自動消失
     window.addEventListener('DOMContentLoaded', function () {

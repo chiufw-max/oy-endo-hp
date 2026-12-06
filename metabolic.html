@@ -36,6 +36,8 @@
     .radio-row label { flex: 1; display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid #ccc; border-radius: 8px; background: #fff; font-size: 18px; font-weight: bold; cursor: pointer; }
     .radio-row input { width: 20px; height: 20px; margin: 0; }
     .hint { color: #7f8c8d; font-size: 14px; margin-top: 6px; }
+    .tel-alt { display: none; margin-top: 6px; font-size: 15px; color: #555; }
+    .tel-alt button { width: auto; margin: 0 0 0 6px; padding: 4px 12px; font-size: 14px; background: #2980b9; border-radius: 6px; }
     .consent-content { border: 1px solid #ddd; padding: 22px; line-height: 1.9; border-radius: 8px; background: #fafafa; font-size: 25px; }
     .consent-content.mid { font-size: 21px; line-height: 1.8; }
     .consent-content ol { margin: 10px 0 0; padding-left: 1.6em; }
@@ -70,8 +72,9 @@
     <label class="field-label">病歷號</label>
     <div style="display:flex; gap:8px; align-items:stretch;">
       <input type="tel" id="medRecordNo" placeholder="請輸入病歷號" style="flex:1;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
-      <button type="button" onclick="lookupMrn()" style="width:auto; margin-top:8px; padding:0 18px; font-size:17px; white-space:nowrap; background:#2980b9;">🔍 帶入資料</button>
+      <button type="button" id="lookupBtn" onclick="lookupMrn()" style="width:auto; margin-top:8px; padding:0 18px; font-size:17px; white-space:nowrap; background:#2980b9;">🔍 帶入資料</button>
     </div>
+    <div style="font-size:13px; color:#7f8c8d; margin-top:4px;">輸入病歷號，或只填下方身分證字號，再按「帶入資料」</div>
     <div id="mrnStatus" style="display:none; margin-top:8px; padding:10px 12px; border-radius:8px; font-size:16px; font-weight:bold; line-height:1.5;"></div>
 
     <label class="field-label">病患姓名</label>
@@ -123,7 +126,7 @@
         </div></div>
       <div class="grid2">
         <div><label class="field-label">出生日期</label><input type="text" id="c-birthday" placeholder="例如：民國 65 年 1 月 2 日"></div>
-        <div><label class="field-label">聯絡電話</label><input type="tel" id="c-phone"></div>
+        <div><label class="field-label">聯絡電話</label><input type="tel" id="c-phone"><div class="tel-alt" id="c-phone-alt"></div></div>
       </div>
       <label class="field-label">經辦人員 <span style="font-weight:normal; color:#999;">（領藥日期自動帶入上方日期）</span></label>
       <select id="c-staff"><option value="">（空白）</option></select>
@@ -133,7 +136,7 @@
     <div id="sec-hcv" class="type-sec">
       <h3>📋 立同意書人資料</h3>
       <label class="field-label">通訊地址</label><input type="text" id="h-address">
-      <label class="field-label">電話</label><input type="tel" id="h-phone">
+      <label class="field-label">電話</label><input type="tel" id="h-phone"><div class="tel-alt" id="h-phone-alt"></div>
       <label class="field-label">立同意書人</label>
       <div class="radio-row">
         <label><input type="radio" name="h-signer" value="self" checked onchange="paintSigner()">病人本人簽名</label>
@@ -180,10 +183,13 @@
 
   <button class="fullscreen-btn" id="fsBtn" onclick="toggleFullScreen()">⛶</button>
 
+  <script src="patient-lookup.js"></script>
+  <script src="patient-ui.js"></script>
   <script>
     // 與電子同意書系統使用同一個 GAS 後端與同一組診所授權密碼
     const API_URL = "https://script.google.com/macros/s/AKfycbzPr9iaO6jESxJGhxiHddy2BKK0yvdxXIoxT4XCjNYlfu0O6nsX02-uUzy8apGf1f85Mw/exec";
     const CLINIC_NAME = "歐葉豐原診所";
+    const USE_HIS = true; // true＝豐原：帶入資料改查總機「病患加密資料」；false＝西屯：標籤系統
     const STAFF = ["藥師陳茂根", "藥師李芷君"]; // 慢箋切結書「經辦人員」下拉選項
     const CHRONIC_ORG = "橘井藥局"; // 慢箋切結書的抬頭單位（豐原＝橘井藥局）
     const CHRONIC_TO = "橘井藥局";   // 慢箋切結書「此致」
@@ -313,12 +319,36 @@
     // ===== 病歷號帶入（與檢查同意書相同，另帶出生日期）=====
     let mrnSeq = 0;
     let mrnFilled = null;
-    function clearMrnFilled() {
+    // 對應失敗時：把上一次帶入、之後沒被改過的欄位清空（這次拿來查詢的欄位不清）
+    const FILL_FIELDS = { name: 'name', idNo: 'idNo', mrn: 'medRecordNo', birthday: 'c-birthday', cPhone: 'c-phone', hPhone: 'h-phone', addr: 'h-address' };
+    function clearMrnFilled(keep) {
       if (!mrnFilled) return;
-      if ($('name').value === mrnFilled.name) $('name').value = '';
-      if ($('idNo').value === mrnFilled.idNo) { $('idNo').value = ''; updateIdCount('idNo', 'idCount'); }
-      if (mrnFilled.birthday && $('c-birthday').value === mrnFilled.birthday) $('c-birthday').value = '';
+      Object.keys(FILL_FIELDS).forEach(function (k) {
+        if (k === keep || !mrnFilled[k]) return;
+        const el = $(FILL_FIELDS[k]);
+        if (el.value === mrnFilled[k]) el.value = '';
+      });
+      updateIdCount('idNo', 'idCount');
+      showTelAlt([]);
       mrnFilled = null;
+    }
+    // 第二支電話：顯示在電話欄下面，點一下就換成那支（兩支互換）
+    let telList = [];
+    function showTelAlt(tels) {
+      telList = tels || [];
+      ['c-phone', 'h-phone'].forEach(function (id) {
+        const box = $(id + '-alt');
+        if (telList.length < 2) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        const cur = $(id).value, other = cur === telList[1] ? telList[0] : telList[1];
+        box.innerHTML = '另一支：' + other + '<button type="button" onclick="swapTel(\'' + id + '\')">換成這支</button>';
+        box.style.display = 'block';
+      });
+    }
+    function swapTel(id) {
+      const cur = $(id).value;
+      $(id).value = cur === telList[1] ? telList[0] : telList[1];
+      if (mrnFilled) mrnFilled[id === 'c-phone' ? 'cPhone' : 'hPhone'] = $(id).value;
+      showTelAlt(telList);
     }
     function setMrnStatus(kind, msg) {
       const el = $('mrnStatus');
@@ -336,29 +366,50 @@
       if (m) return '民國 ' + (+m[1]) + ' 年 ' + (+m[2]) + ' 月 ' + (+m[3]) + ' 日';
       return s;
     }
-    function lookupMrn() {
-      const mrn = val('medRecordNo');
-      if (!mrn) { clearMrnFilled(); setMrnStatus('fail', '請先輸入病歷號'); return; }
+    async function lookupMrn() {
+      const btn = $('lookupBtn');
+      if (btn.disabled) return;
+      const mrn = val('medRecordNo'), idv = val('idNo').toUpperCase();
+      let q, keep;
+      if (mrn) { q = { mrn: mrn }; keep = 'mrn'; }
+      else if (USE_HIS && idv) { q = { idNo: idv }; keep = 'idNo'; }
+      else { clearMrnFilled(); setMrnStatus('fail', USE_HIS ? '請先輸入病歷號或身分證字號' : '請先輸入病歷號'); return; }
       const seq = ++mrnSeq;
-      setMrnStatus('wait', '🔍 比對病歷號中…');
-      callGAS("lookupPatientByMrn", { mrn: mrn })
-        .then(res => {
-          if (seq !== mrnSeq) return;
-          const d = (res && res.result) ? res : ((res && res.data) || {});
-          if (d.result === 'ok') {
-            $('name').value = d.name;
-            $('idNo').value = d.idNo;
-            updateIdCount('idNo', 'idCount');
-            const bd = fmtBirthday(d.birthday);
-            if (bd) $('c-birthday').value = bd;
-            mrnFilled = { name: $('name').value, idNo: $('idNo').value, birthday: bd };
-            setMrnStatus('ok', '✅ 已帶入：' + d.name + '（請核對姓名與身分證字號）');
-          } else {
-            clearMrnFilled();
-            setMrnStatus('fail', '⚠ 對應失敗：' + (d.message || '無法帶入'));
-          }
-        })
-        .catch(err => { if (seq === mrnSeq) { clearMrnFilled(); setMrnStatus('fail', '⚠ 對應失敗：' + err.message + '。請手動輸入'); } });
+      btn.disabled = true; btn.style.opacity = '0.6'; btn.innerText = '查詢中…';
+      setMrnStatus('wait', USE_HIS ? '🔍 查詢中…（約 2～3 秒）' : '🔍 比對病歷號中…');
+      let r;
+      try {
+        if (USE_HIS) {
+          // 豐原：總機「病患加密資料」（patient-ui.js，在這台平板解密）
+          r = await OyFill.find(q);
+        } else {
+          // 西屯：標籤系統（GAS lookupPatientByMrn）
+          try {
+            const res = await callGAS("lookupPatientByMrn", { mrn: mrn });
+            const d = (res && res.result) ? res : ((res && res.data) || {});
+            r = d.result === 'ok' ? { ok: true, p: { name: d.name, idNo: d.idNo, birth: d.birthday, mrn: '', addr: '', zip: '', tel: [] } }
+                                  : { ok: false, msg: '對應失敗：' + (d.message || '無法帶入') };
+          } catch (err) { r = { ok: false, msg: '對應失敗：' + err.message + '。請手動輸入' }; }
+        }
+      } finally { btn.disabled = false; btn.style.opacity = ''; btn.innerText = '🔍 帶入資料'; }
+      if (seq !== mrnSeq) return;
+      if (!r.ok) { clearMrnFilled(keep); setMrnStatus('fail', '⚠ ' + r.msg); return; }
+      const p = r.p;
+      $('name').value = p.name;
+      $('idNo').value = String(p.idNo || '').toUpperCase();
+      if (p.mrn) $('medRecordNo').value = String(p.mrn).replace(/[^0-9]/g, '');
+      updateIdCount('idNo', 'idCount');
+      const bd = fmtBirthday(p.birth);
+      if (bd) $('c-birthday').value = bd;
+      const tels = (p.tel || []).filter(Boolean);
+      if (tels[0]) { $('c-phone').value = tels[0]; $('h-phone').value = tels[0]; }
+      const addr = String(p.addr || '').trim();
+      if (addr) $('h-address').value = (p.zip && addr.indexOf(p.zip) !== 0 ? p.zip + ' ' : '') + addr; // 地址前加郵遞區號
+      mrnFilled = { name: $('name').value, idNo: $('idNo').value, mrn: p.mrn ? $('medRecordNo').value : '',
+                    birthday: bd ? $('c-birthday').value : '', cPhone: tels[0] ? $('c-phone').value : '', hPhone: tels[0] ? $('h-phone').value : '',
+                    addr: addr ? $('h-address').value : '' };
+      showTelAlt(tels);
+      setMrnStatus('ok', '✅ 已帶入：' + p.name + '（請核對姓名與身分證字號）');
     }
 
     function updateIdCount(inputId, countId) {
@@ -478,7 +529,7 @@
       updateIdCount('idNo', 'idCount'); updateIdCount('signerId', 'signerCount');
       paintSit(); paintSigner(); showTypeSec();
       setMrnStatus(null);
-      mrnFilled = null;
+      mrnFilled = null; showTelAlt([]);
       currentData = {}; currentType = '';
       clearSig();
       toStep(1);
