@@ -6,7 +6,10 @@
  *   r.ok === true  → r.p = { name, idNo, birth, gender, mrn, addr, zip, tel: [..] }
  *   r.ok === false → r.msg 是給櫃台看的中文訊息
  *
- * 病患金鑰：由 FW 在每台平板開「頁面網址?setkey=1」輸入一次，存在那台平板的瀏覽器（localStorage）。
+ * 病患金鑰：存在那台平板的瀏覽器（localStorage）。設定入口（只有 FW 知道）：
+ *   1. 連點頁面最上方的 LOGO 5 下（加到主畫面的 App 也能用）
+ *   2. 網址加 ?setkey=1：只有「這台還沒有金鑰」時才會跳出設定畫面，已設定就自動忽略
+ *   注意：iPad「加到主畫面」的 App 和 Safari 的儲存空間是分開的，兩邊要各設定一次。
  */
 (function (g) {
   'use strict';
@@ -36,8 +39,27 @@
   function hasKey() { return !!(g.OyPatient && g.OyPatient.loadKey()); }
 
   // ===== 病患金鑰設定（只有網址加 ?setkey=1 才會出現）=====
+  function stripSetkey() { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   function setupKeyPanel() {
-    if (!/[?&]setkey=1(&|$)/.test(location.search)) return;
+    if (/[?&]setkey=1(&|$)/.test(location.search)) {
+      if (hasKey()) stripSetkey(); // 已設定過：不再跳出（避免從總表／書籤進來每次都出現）
+      else openKeyPanel();
+    }
+    // 隱藏入口：連點頁面最上方的 LOGO 5 下（3 秒內）
+    var logo = document.querySelector('img');
+    if (logo && !logo.dataset.oyKeyTap) {
+      logo.dataset.oyKeyTap = '1';
+      var taps = [];
+      logo.addEventListener('click', function () {
+        var now = Date.now();
+        taps = taps.filter(function (t) { return now - t < 3000; });
+        taps.push(now);
+        if (taps.length >= 5) { taps = []; openKeyPanel(); }
+      });
+    }
+  }
+  function openKeyPanel() {
+    if (document.getElementById('oy-key-panel')) return;
     var wrap = document.createElement('div');
     wrap.id = 'oy-key-panel';
     wrap.style.cssText = 'position:fixed;inset:0;background:rgba(44,62,80,.85);z-index:10000;display:flex;align-items:center;justify-content:center;padding:20px;';
@@ -65,12 +87,12 @@
     };
     $('oy-key-close').onclick = function () {
       wrap.remove();
-      try { history.replaceState(null, '', location.pathname); } catch (e) {} // 網址拿掉 ?setkey=1
+      stripSetkey(); // 網址拿掉 ?setkey=1
     };
     paint();
   }
 
-  g.OyFill = { find: find, hasKey: hasKey, setupKeyPanel: setupKeyPanel };
+  g.OyFill = { find: find, hasKey: hasKey, setupKeyPanel: setupKeyPanel, openKeyPanel: openKeyPanel };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupKeyPanel);
   else setupKeyPanel();
 })(window);
