@@ -44,7 +44,26 @@
     .consent-content ol li { margin-bottom: 6px; }
     .consent-content .sit-line { font-weight: bold; margin-top: 8px; }
     .consent-content .sit-detail { font-size: 0.85em; color: #555; margin-left: 1.8em; }
-    #step2 { position: relative; }
+    #step2, #stepRx, #stepProof { position: relative; }
+    /* 慢箋附件（豐原）：機票選項、拍照頁 */
+    .proof-pick { display: none; margin-top: 14px; padding: 10px 12px 12px; border: 2px solid #e67e22; border-radius: 8px; background: #fff8f0; }
+    .proof-pick .t { font-weight: bold; color: #d35400; font-size: 17px; }
+    .proof-pick.need { animation: blink 0.4s 3; }
+    @keyframes blink { 50% { background: #fde3c8; } }
+    .step-tag { display: inline-block; background: #486c9f; color: #fff; border-radius: 14px; padding: 4px 14px; font-size: 15px; font-weight: bold; }
+    .ph-title { margin: 14px 0 6px; color: #2c3e50; font-size: 26px; }
+    .ph-hint { color: #566573; font-size: 17px; line-height: 1.6; }
+    .cam-row { display: flex; gap: 12px; margin-top: 16px; }
+    .cam-btn { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 24px 10px; border-radius: 12px; font-size: 22px; font-weight: bold; color: #fff; background: #e67e22; cursor: pointer; box-shadow: 0 4px 10px rgba(230,126,34,0.3); }
+    .cam-btn.alt { background: #2980b9; box-shadow: 0 4px 10px rgba(41,128,185,0.3); }
+    .cam-btn input { display: none; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
+    .thumb { position: relative; border: 2px solid #dfe6ec; border-radius: 8px; overflow: hidden; background: #fafafa; }
+    .thumb img { width: 100%; height: 210px; object-fit: contain; display: block; }
+    .thumb .no { position: absolute; left: 6px; top: 6px; background: rgba(44,62,80,0.85); color: #fff; border-radius: 10px; padding: 2px 9px; font-size: 14px; font-weight: bold; }
+    .thumb .del { position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; margin: 0; padding: 0; border-radius: 50%; font-size: 18px; background: rgba(192,57,43,0.9); }
+    .photo-empty { grid-column: 1 / -1; padding: 46px 10px; text-align: center; color: #95a5a6; border: 2px dashed #d0d7de; border-radius: 10px; font-size: 18px; }
+    .photo-busy { margin-top: 10px; color: #d35400; font-weight: bold; display: none; }
     .patient-box { position: absolute; top: 16px; right: 58px; border: 1px solid #95a5a6; border-radius: 4px; background: #fff; padding: 4px 8px;
                    display: grid; grid-template-columns: max-content max-content; column-gap: 4px; row-gap: 1px; font-size: 12px; line-height: 1.35; }
     .patient-box .k { color: #555; }
@@ -105,6 +124,9 @@
             <div><label class="field-label">預定出國日期</label><input type="date" id="c-outDate" onchange="autoBackDate()"></div>
             <div><label class="field-label">預定返國日期 <span style="font-weight:normal; color:#999; font-size:14px;">（預設出國日＋60 天）</span></label><input type="date" id="c-backDate"></div>
           </div>
+          <div class="proof-pick" id="pp-abroad"><div class="t">機票（必選）</div>
+            <div class="radio-row"><label><input type="radio" name="p-abroad" value="paper">實體機票</label><label><input type="radio" name="p-abroad" value="efile">電子檔（傳到 LINE）</label></div>
+          </div>
         </div></div>
       <div class="sit" id="sit-island"><label><input type="checkbox" id="c-island" onchange="pickSit(this)">返回離島地區</label>
         <div class="sub">
@@ -117,6 +139,9 @@
           <div class="grid2">
             <div><label class="field-label">出海日期</label><input type="date" id="c-seaDate"></div>
             <div><label class="field-label">預定返國日期</label><input type="date" id="c-seaBack"></div>
+          </div>
+          <div class="proof-pick" id="pp-seaman"><div class="t">證明文件（必選）</div>
+            <div class="radio-row"><label><input type="radio" name="p-seaman" value="paper">實體證明文件</label><label><input type="radio" name="p-seaman" value="efile">電子檔（傳到 LINE）</label></div>
           </div>
         </div></div>
       <div class="sit" id="sit-rare"><label><input type="checkbox" id="c-rare" onchange="pickSit(this)">罕見疾病病人</label>
@@ -155,9 +180,42 @@
     <button class="btn-danger" onclick="confirmReset()">清除重填</button>
   </div>
 
+  <!-- 慢箋（豐原）：拍處方箋 -->
+  <div id="stepRx" class="layer">
+    <div class="patient-box sum-copy"></div>
+    <span class="step-tag" id="rxTag"></span>
+    <h1 class="ph-title">📄 拍攝慢性病連續處方箋</h1>
+    <div class="ph-hint">處方箋平放、整張入鏡、字要清楚。有好幾張可以繼續拍（最多 8 張）。</div>
+    <div class="cam-row">
+      <label class="cam-btn">📷 拍照<input type="file" accept="image/*" capture="environment" onchange="addPhotos('rx', this)"></label>
+      <label class="cam-btn alt">🖼️ 從相簿選<input type="file" accept="image/*" multiple onchange="addPhotos('rx', this)"></label>
+    </div>
+    <div class="photo-busy" id="rxBusy">照片處理中…</div>
+    <div class="photo-grid" id="rxGrid"></div>
+    <button onclick="photoNext('rx')">下一步</button>
+    <button class="btn-secondary" onclick="toStep(1)">返回修改資料</button>
+  </div>
+
+  <!-- 慢箋（豐原）：拍實體機票／證明文件 -->
+  <div id="stepProof" class="layer">
+    <div class="patient-box sum-copy"></div>
+    <span class="step-tag" id="proofTag"></span>
+    <h1 class="ph-title" id="proofTitle"></h1>
+    <div class="ph-hint" id="proofHint"></div>
+    <div class="cam-row">
+      <label class="cam-btn">📷 拍照<input type="file" accept="image/*" capture="environment" onchange="addPhotos('proof', this)"></label>
+      <label class="cam-btn alt">🖼️ 從相簿選<input type="file" accept="image/*" multiple onchange="addPhotos('proof', this)"></label>
+    </div>
+    <div class="photo-busy" id="proofBusy">照片處理中…</div>
+    <div class="photo-grid" id="proofGrid"></div>
+    <button onclick="photoNext('proof')">下一步：簽名</button>
+    <button class="btn-secondary" onclick="toStep('Rx')">返回上一頁</button>
+  </div>
+
   <!-- 第二頁：同意書內容與簽名 -->
   <div id="step2" class="layer">
     <div id="patient-info-summary" class="patient-box"></div>
+    <span class="step-tag" id="signTag" style="display:none;"></span>
     <div class="doc-head"><img id="logo2" alt="歐葉診所"><h1 id="s2title"></h1></div>
     <div id="s2content" class="consent-content"></div>
 
@@ -171,7 +229,7 @@
     <canvas id="sig-canvas"></canvas>
     <button onclick="submitConsent()" id="submitBtn">確認送出並存檔</button>
     <button class="btn-secondary" onclick="clearSig()">清除重簽</button>
-    <button class="btn-secondary" onclick="toStep(1)">返回修改資料</button>
+    <button class="btn-secondary" onclick="backFromSign()" id="signBackBtn">返回修改資料</button>
   </div>
 
   <!-- 完成 -->
@@ -195,6 +253,8 @@
     const STAFF = ["藥師陳茂根", "藥師李芷君"]; // 慢箋切結書「經辦人員」下拉選項
     const CHRONIC_ORG = "橘井藥局"; // 慢箋切結書的抬頭單位（豐原＝橘井藥局）
     const CHRONIC_TO = "橘井藥局";   // 慢箋切結書「此致」
+    const CHRONIC_PHOTOS = true; // true＝豐原：慢箋要拍處方箋；出國／船員再選實體（拍照）或電子檔（簽完先暫存，藥局補上傳）
+    const MAX_PHOTOS = 8;
     const FORMS = {
       metabolic: { title: '全民健康保險代謝症候群防治計畫<br>收案同意書' },
       chronic:   { title: '一次領取慢性病連續處方箋總給藥量<br>切 結 書' },
@@ -252,6 +312,7 @@
       $('logo2').src = CLINIC_LOGO; // 同一張 LOGO 不重複放兩份
       $('signDate').value = todayStr();
       STAFF.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; $('c-staff').appendChild(o); });
+      if (CHRONIC_PHOTOS) { document.querySelectorAll('.proof-pick').forEach(el => el.style.display = 'block'); renderPhotos('rx'); renderPhotos('proof'); }
       let token = localStorage.getItem("clinic_token");
       if (!token) {
         token = prompt("🔒 系統已上鎖：\n請輸入歐葉診所專屬授權密碼：");
@@ -453,6 +514,20 @@
                   shipCo: val('c-shipCo'), seaDate: adSlash($('c-seaDate').value), seaBack: adSlash($('c-seaBack').value),
                   rareName: val('c-rareName'), birthday: val('c-birthday'), phone: val('c-phone'), staff: val('c-staff') };
         if (!(extra.abroad || extra.island || extra.seaman || extra.rare)) return alert("請勾選一種特殊情況！");
+        if (CHRONIC_PHOTOS) {
+          let mode = '';
+          if (extra.abroad || extra.seaman) {
+            const k = extra.abroad ? 'abroad' : 'seaman';
+            const r = document.querySelector('input[name="p-' + k + '"]:checked');
+            if (!r) {
+              const box = $('pp-' + k); box.classList.remove('need'); void box.offsetWidth; box.classList.add('need');
+              box.scrollIntoView({ block: 'center' });
+              return alert(extra.abroad ? "請選擇「實體機票」或「電子檔」！" : "請選擇「實體證明文件」或「電子檔」！");
+            }
+            mode = r.value;
+          }
+          extra.proof = mode;
+        }
       } else if (t === 'hcv') {
         extra = { address: val('h-address'), phone: val('h-phone'), proxy: isProxy() };
         if (extra.proxy) {
@@ -475,7 +550,82 @@
       paintAgree();
       $('sigLabel').innerText = (t === 'hcv' && extra.proxy) ? '請代簽人（' + extra.relation + '）於下方簽名：' : (t === 'chronic' ? '請立書人於下方簽名：' : '請於下方簽名：');
       clearSig();
+      document.querySelectorAll('.sum-copy').forEach(el => el.innerHTML = $('patient-info-summary').innerHTML);
+      if (chronicFlow()) {
+        const n = totalPages();
+        $('rxTag').innerText = '第 2 頁／共 ' + n + ' 頁';
+        $('proofTag').innerText = '第 3 頁／共 4 頁';
+        $('signTag').innerText = '第 ' + n + ' 頁／共 ' + n + ' 頁：簽名';
+        const sea = !!extra.seaman;
+        $('proofTitle').innerText = sea ? '📑 拍攝實體證明文件' : '🎫 拍攝實體機票';
+        $('proofHint').innerText = (sea ? '船員證明或出海證明文件' : '機票（去程、回程都要）') + '，整張入鏡、字要清楚。可以拍好幾張（最多 8 張）。';
+        $('submitBtn').innerText = proofMode() === 'efile' ? '確認送出（先暫存，等電子檔）' : '確認送出並存檔';
+        $('signBackBtn').innerText = '返回上一頁';
+        $('signTag').style.display = '';
+        toStep('Rx');
+      } else {
+        $('submitBtn').innerText = '確認送出並存檔';
+        $('signBackBtn').innerText = '返回修改資料';
+        $('signTag').style.display = 'none';
+        toStep(2);
+      }
+    }
+
+    // ===== 慢箋附件（豐原）=====
+    let photos = { rx: [], proof: [] };
+    function chronicFlow() { return CHRONIC_PHOTOS && currentType === 'chronic'; }
+    function proofMode() { return (currentData.extra && currentData.extra.proof) || ''; }
+    function totalPages() { return proofMode() === 'paper' ? 4 : 3; }
+    function backFromSign() {
+      if (chronicFlow()) toStep(proofMode() === 'paper' ? 'Proof' : 'Rx');
+      else toStep(1);
+    }
+    function photoNext(kind) {
+      if (!photos[kind].length) return alert(kind === 'rx' ? '請先拍處方箋！' : (currentData.extra.seaman ? '請先拍實體證明文件！' : '請先拍實體機票！'));
+      if (kind === 'rx' && proofMode() === 'paper') return toStep('Proof');
       toStep(2);
+    }
+    // 照片縮到最長邊 1600、JPEG，避免上傳太大
+    function shrinkPhoto(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file), img = new Image();
+        img.onload = () => {
+          const MAX = 1600, r = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('讀不到這張照片')); };
+        img.src = url;
+      });
+    }
+    async function addPhotos(kind, input) {
+      const list = Array.from(input.files || []);
+      input.value = '';
+      if (!list.length) return;
+      const busy = $(kind + 'Busy'); busy.style.display = 'block';
+      try {
+        for (const f of list) {
+          if (photos[kind].length >= MAX_PHOTOS) { alert('最多 ' + MAX_PHOTOS + ' 張'); break; }
+          try { photos[kind].push(await shrinkPhoto(f)); } catch (e) { alert(e.message); }
+          renderPhotos(kind);
+        }
+      } finally { busy.style.display = 'none'; }
+    }
+    function delPhoto(kind, i) {
+      if (!confirm('刪除第 ' + (i + 1) + ' 張照片？')) return;
+      photos[kind].splice(i, 1);
+      renderPhotos(kind);
+    }
+    function renderPhotos(kind) {
+      const g = $(kind + 'Grid');
+      if (!photos[kind].length) { g.innerHTML = '<div class="photo-empty">還沒有照片，請按上面的「📷 拍照」</div>'; return; }
+      g.innerHTML = photos[kind].map((src, i) =>
+        '<div class="thumb"><img src="' + src + '" alt=""><span class="no">' + (i + 1) + '</span>' +
+        '<button type="button" class="del" onclick="delPhoto(\'' + kind + '\',' + i + ')">✕</button></div>').join('');
     }
 
     function renderContent(t, d) {
@@ -526,12 +676,17 @@
       var btn = $('submitBtn');
       btn.disabled = true;
       $('loadingOverlay').style.display = 'flex';
-      callGAS("saveOtherConsent", { formType: currentType, formData: currentData, signatureData: sig })
+      var action = "saveOtherConsent", params = { formType: currentType, formData: currentData, signatureData: sig };
+      var pending = chronicFlow() && proofMode() === 'efile';
+      if (pending) { action = "saveChronicPending"; params = { formData: currentData, signatureData: sig, rxPhotos: photos.rx }; }
+      else if (chronicFlow()) params.attachments = { rx: photos.rx, proof: proofMode() === 'paper' ? photos.proof : [] };
+      callGAS(action, params)
         .then(res => {
           $('loadingOverlay').style.display = 'none';
           btn.disabled = false;
           if (res && res.status === "success") {
             var head = currentType === 'metabolic' ? (currentData.agree === '同意' ? '已存檔（同意收案）。' : '已存檔（不同意收案）。') : '已存檔。';
+            if (pending) head = '已暫存，還差電子檔。\n請把' + (currentData.extra.seaman ? '電子證明文件' : '電子機票') + '傳到' + CHRONIC_ORG + ' LINE 官方帳號，' + CHRONIC_ORG + '收到後會補上傳完成存檔。';
             $('doneMsg').innerText = head + '\n感謝您的填寫，請將平板交還給櫃檯人員。';
             toStep(3);
           } else {
@@ -551,6 +706,9 @@
       document.querySelectorAll('#step1 input[type="text"], #step1 input[type="tel"], #step1 input[type="date"]').forEach(el => el.value = '');
       document.querySelectorAll('#step1 input[type="checkbox"]').forEach(el => el.checked = false);
       document.querySelector('input[name="h-signer"][value="self"]').checked = true;
+      document.querySelectorAll('input[name="p-abroad"], input[name="p-seaman"]').forEach(el => el.checked = false);
+      photos = { rx: [], proof: [] };
+      if (CHRONIC_PHOTOS) { renderPhotos('rx'); renderPhotos('proof'); }
       $('formType').value = ''; $('c-staff').value = ''; autoBack = '';
       $('signDate').value = todayStr();
       updateIdCount('idNo', 'idCount'); updateIdCount('signerId', 'signerCount');

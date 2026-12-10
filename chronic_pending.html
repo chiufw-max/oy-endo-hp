@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="慢箋電子檔">
+  <title>橘井藥局 - 慢箋待補電子檔</title>
+  <style>
+    body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; background: #ecf0f1; padding: 20px; color: #333; margin: 0; }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .head { display: flex; flex-direction: column; align-items: center; margin: 10px 0 16px; text-align: center; }
+    .head img { height: 70px; object-fit: contain; }
+    .head h1 { margin: 10px 0 4px; color: #2c3e50; }
+    .head .sub { color: #7f8c8d; font-size: 15px; line-height: 1.6; }
+    .tools { text-align: right; margin-bottom: 6px; }
+    .btn-ghost { background: #fff; color: #486c9f; border: 2px solid #486c9f; padding: 8px 16px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    .date-bar { display: flex; align-items: center; margin: 26px 0 12px; }
+    .date-bar span { background: #486c9f; color: #fff; padding: 7px 18px; border-radius: 20px; font-weight: bold; font-size: 16px; }
+    .date-bar i { flex: 1; height: 2px; background: #dce4ec; margin-left: 15px; }
+    .card { background: #fff; padding: 18px 20px; border-radius: 12px; margin-bottom: 14px; box-shadow: 0 4px 6px rgba(0,0,0,0.08); border-left: 6px solid #e67e22; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .card .nm { font-size: 24px; font-weight: bold; color: #2c3e50; }
+    .card .meta { color: #7f8c8d; margin-top: 5px; font-size: 15px; }
+    .tag { display: inline-block; background: #fdebd0; color: #b9770e; border-radius: 6px; padding: 1px 8px; font-weight: bold; }
+    .btn-action { background: #e67e22; color: #fff; border: none; padding: 12px 18px; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    .msg { text-align: center; color: #7f8c8d; margin-top: 40px; }
+    .err { text-align: center; color: #e74c3c; margin-top: 40px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; justify-content: center; align-items: center; }
+    .modal-content { background: #fff; width: 92%; max-width: 640px; padding: 26px; border-radius: 15px; max-height: 90vh; overflow-y: auto; box-sizing: border-box; }
+    .modal-content h2 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+    .who { font-size: 20px; }
+    .who b { color: #e67e22; }
+    .pick { display: block; text-align: center; background: #2980b9; color: #fff; padding: 18px; border-radius: 12px; font-size: 21px; font-weight: bold; cursor: pointer; margin-top: 14px; }
+    .pick input { display: none; }
+    .drop-hint { text-align: center; color: #95a5a6; font-size: 14px; margin-top: 6px; }
+    .modal-content.drag { outline: 4px dashed #2980b9; outline-offset: -10px; }
+    .busy { color: #d35400; font-weight: bold; margin-top: 10px; display: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+    .thumb { position: relative; border: 2px solid #dfe6ec; border-radius: 8px; overflow: hidden; background: #fafafa; }
+    .thumb img { width: 100%; height: 180px; object-fit: contain; display: block; }
+    .thumb .no { position: absolute; left: 6px; top: 6px; background: rgba(44,62,80,0.85); color: #fff; border-radius: 10px; padding: 2px 8px; font-size: 13px; font-weight: bold; }
+    .thumb .del { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border: none; border-radius: 50%; color: #fff; font-size: 16px; background: rgba(192,57,43,0.9); cursor: pointer; }
+    .row-btns { display: flex; gap: 10px; margin-top: 20px; }
+    .row-btns button { flex: 1; padding: 16px; border: none; border-radius: 8px; font-size: 20px; font-weight: bold; color: #fff; cursor: pointer; }
+    .btn-cancel { background: #95a5a6; }
+    .btn-go { background: #27ae60; flex: 2 !important; }
+    .done { text-align: center; padding: 10px 0; }
+    .done h2 { border: none; color: #27ae60; }
+    .done a { display: inline-block; margin-top: 8px; font-size: 19px; font-weight: bold; color: #2980b9; }
+    #loading { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.92); z-index: 999; justify-content: center; align-items: center; font-size: 24px; font-weight: bold; flex-direction: column; text-align: center; }
+    @media (max-width: 600px) { .card { flex-direction: column; align-items: stretch; } .modal-content { padding: 18px 14px; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <img src="orange_logo.png" alt="橘井藥局">
+    <h1>慢箋待補電子檔</h1>
+    <div class="sub">病人簽完一次領藥切結書、選「電子檔」的名單。<br>從 LINE 官方帳號下載病人傳來的電子機票／證明，點「上傳電子檔」就會匯出 PDF。</div>
+  </div>
+  <div class="tools"><button class="btn-ghost" onclick="loadList()">🔄 重新整理</button></div>
+  <div id="list"><div class="msg">讀取中…</div></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-content" id="mbox">
+    <div id="mForm">
+      <h2>上傳電子檔</h2>
+      <div class="who">病患：<b id="mName"></b></div>
+      <div class="meta" id="mMeta" style="color:#7f8c8d; margin-top:4px;"></div>
+      <label class="pick">📎 選擇電子檔（圖片或 PDF）<input type="file" id="fileIn" accept="image/*,application/pdf,.pdf" multiple onchange="addFiles(this.files); this.value='';"></label>
+      <div class="drop-hint">電腦上也可以直接把檔案拖進這個視窗；PDF 會自動轉成圖片（最多 8 頁）</div>
+      <div class="busy" id="busy"></div>
+      <div class="grid" id="grid"></div>
+      <div class="row-btns">
+        <button class="btn-cancel" onclick="closeModal()">取消</button>
+        <button class="btn-go" id="goBtn" onclick="submitFiles()">💾 匯出 PDF</button>
+      </div>
+    </div>
+    <div id="mDone" class="done" style="display:none;">
+      <h2>✅ 已匯出</h2>
+      <div id="doneTxt"></div>
+      <a id="doneLink" href="#" target="_blank" rel="noopener">開啟 PDF</a>
+      <div class="row-btns"><button class="btn-cancel" onclick="closeModal()">關閉</button></div>
+    </div>
+  </div>
+</div>
+<div id="loading">匯出中，請稍候…<br><span style="font-size:16px; color:#666;">約 10–30 秒，請勿關閉視窗</span></div>
+
+<script>
+  // 與電子同意書系統同一個 GAS 後端、同一組診所授權密碼
+  const API_URL = "https://script.google.com/macros/s/AKfycbzPr9iaO6jESxJGhxiHddy2BKK0yvdxXIoxT4XCjNYlfu0O6nsX02-uUzy8apGf1f85Mw/exec";
+  const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
+  const MAX_FILES = 8;
+  const $ = id => document.getElementById(id);
+  let items = [], cur = null, files = [];
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  function getToken() {
+    let t = localStorage.getItem('clinic_token');
+    if (!t) {
+      t = prompt('🔒 系統已上鎖：\n請輸入歐葉診所專屬授權密碼：');
+      if (!t) return null;
+      localStorage.setItem('clinic_token', t);
+    }
+    return t;
+  }
+
+  // 先拿文字再解析；讀取類動作重試 3 次，寫入類不重試
+  async function callGAS(action, params = {}, retry = false) {
+    const token = getToken();
+    if (!token) throw new Error('未輸入密碼');
+    let lastErr;
+    for (let i = 1; i <= (retry ? 3 : 1); i++) {
+      try {
+        const resp = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, token, ...params }) });
+        const text = await resp.text();
+        let res;
+        try { res = JSON.parse(text); } catch (e) { throw new Error('Google 伺服器暫時回應異常（非 JSON）'); }
+        if (res.status === 'error' && String(res.message || '').includes('密碼錯誤')) localStorage.removeItem('clinic_token');
+        return res;
+      } catch (e) {
+        lastErr = e;
+        if (retry && i < 3) await new Promise(r => setTimeout(r, 1500 * i));
+      }
+    }
+    throw lastErr;
+  }
+
+  async function loadList() {
+    $('list').innerHTML = '<div class="msg">讀取中…</div>';
+    try {
+      const res = await callGAS('getChronicPending', {}, true);
+      if (res.status !== 'success') throw new Error(res.message || '讀取失敗');
+      items = res.data || [];
+      renderList();
+    } catch (e) {
+      $('list').innerHTML = '<div class="err">❌ 讀取失敗：' + esc(e.message) + '</div><p style="text-align:center;"><button class="btn-action" onclick="loadList()">重新讀取</button></p>';
+    }
+  }
+
+  function rocDate(iso) { const p = String(iso).split('-'); return p.length === 3 ? (p[0] - 1911) + '/' + p[1] + '/' + p[2] : iso; }
+  function hm(ms) { if (!ms) return ''; const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+  function renderList() {
+    if (!items.length) { $('list').innerHTML = '<div class="msg"><h3>目前沒有待補的電子檔 👍</h3></div>'; return; }
+    items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.created - b.created));
+    let html = '', d = '';
+    items.forEach((p, i) => {
+      if (p.date !== d) { d = p.date; html += '<div class="date-bar"><span>📅 簽署日 ' + esc(rocDate(d)) + '</span><i></i></div>'; }
+      html += '<div class="card"><div><div class="nm">' + esc(p.name) + '</div>' +
+        '<div class="meta">病歷號 ' + (esc(p.mrn) || '—') + '　<span class="tag">' + esc(p.sit) + '</span>　暫存於 ' + esc(hm(p.created)) + '</div></div>' +
+        '<button class="btn-action" onclick="openModal(' + i + ')">上傳電子檔</button></div>';
+    });
+    $('list').innerHTML = html;
+  }
+
+  function openModal(i) {
+    cur = items[i]; files = [];
+    $('mName').innerText = cur.name;
+    $('mMeta').innerText = '病歷號 ' + (cur.mrn || '—') + '｜' + cur.sit + '｜簽署日 ' + rocDate(cur.date);
+    $('mForm').style.display = ''; $('mDone').style.display = 'none';
+    renderFiles();
+    $('modal').style.display = 'flex';
+  }
+  function closeModal() {
+    if ($('busy').style.display === 'block') return;
+    $('modal').style.display = 'none';
+    const wasDone = $('mDone').style.display !== 'none';
+    cur = null; files = [];
+    if (wasDone) loadList();
+  }
+
+  function setBusy(t) { $('busy').innerText = t || ''; $('busy').style.display = t ? 'block' : 'none'; $('goBtn').disabled = !!t; }
+
+  function renderFiles() {
+    $('grid').innerHTML = files.map((src, i) => '<div class="thumb"><img src="' + src + '" alt=""><span class="no">' + (i + 1) + '</span><button type="button" class="del" onclick="delFile(' + i + ')">✕</button></div>').join('');
+  }
+  function delFile(i) { files.splice(i, 1); renderFiles(); }
+
+  function canvasToJpeg(c) { return c.toDataURL('image/jpeg', 0.85); }
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const r = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); resolve(canvasToJpeg(c));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('讀不到圖片：' + file.name)); };
+      img.src = url;
+    });
+  }
+
+  let pdfLib = null;
+  function loadPdfJs() {
+    if (pdfLib) return Promise.resolve(pdfLib);
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = PDFJS + 'pdf.min.js';
+      s.onload = () => { pdfLib = window.pdfjsLib; pdfLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; resolve(pdfLib); };
+      s.onerror = () => reject(new Error('PDF 工具載入失敗（請確認網路），或改成上傳截圖'));
+      document.head.appendChild(s);
+    });
+  }
+  async function pdfToImages(file, room) {
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const out = [], n = Math.min(pdf.numPages, room);
+    for (let i = 1; i <= n; i++) {
+      setBusy('PDF 轉換中…第 ' + i + '／' + n + ' 頁');
+      const page = await pdf.getPage(i);
+      const base = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: Math.min(3, 1400 / base.width) });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: g, viewport: vp }).promise;
+      out.push(canvasToJpeg(c));
+    }
+    if (pdf.numPages > n) alert(file.name + ' 有 ' + pdf.numPages + ' 頁，只取前 ' + n + ' 頁（總共最多 ' + MAX_FILES + ' 頁）');
+    return out;
+  }
+
+  async function addFiles(list) {
+    list = Array.from(list || []);
+    if (!list.length || !cur) return;
+    try {
+      for (const f of list) {
+        const room = MAX_FILES - files.length;
+        if (room <= 0) { alert('最多 ' + MAX_FILES + ' 頁'); break; }
+        const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+        if (isPdf) files.push(...await pdfToImages(f, room));
+        else if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp|gif)$/i.test(f.name)) { setBusy('圖片處理中…'); files.push(await shrinkImage(f)); }
+        else alert('不支援的檔案：' + f.name + '（請用圖片或 PDF）');
+        renderFiles();
+      }
+    } catch (e) { alert(e.message || String(e)); }
+    finally { setBusy(''); }
+  }
+
+  // 拖放檔案（電腦）
+  const mbox = $('mbox');
+  ['dragenter', 'dragover'].forEach(ev => mbox.addEventListener(ev, e => { e.preventDefault(); mbox.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => mbox.addEventListener(ev, e => { e.preventDefault(); mbox.classList.remove('drag'); }));
+  mbox.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+
+  async function stillPending(id) {
+    const res = await callGAS('getChronicPending', {}, true);
+    if (res.status !== 'success') throw new Error(res.message || '讀取失敗');
+    return (res.data || []).some(p => p.id === id);
+  }
+
+  function showDone(res) {
+    $('mForm').style.display = 'none'; $('mDone').style.display = '';
+    $('doneTxt').innerText = cur.name + ' 的切結書（含處方箋與電子檔）已匯出' + (res && res.already ? '（之前已匯出過）' : '');
+    const a = $('doneLink');
+    if (res && res.pdfUrl) { a.href = res.pdfUrl; a.style.display = ''; } else a.style.display = 'none';
+  }
+
+  async function submitFiles() {
+    if (!cur) return;
+    if (!files.length) return alert('請先選擇電子檔！');
+    const id = cur.id;
+    $('loading').style.display = 'flex';
+    try {
+      const res = await callGAS('completeChronicPending', { id: id, files: files });
+      $('loading').style.display = 'none';
+      if (res.status === 'success') showDone(res);
+      else alert('匯出失敗：' + res.message);
+    } catch (err) {
+      // 拿不到回應 ≠ 沒成功：等 3 秒回頭查名單
+      try {
+        await new Promise(r => setTimeout(r, 3000));
+        const pend = await stillPending(id);
+        $('loading').style.display = 'none';
+        if (!pend) showDone(null);
+        else alert('網路連線中斷，這筆還沒匯出，請再按一次「匯出 PDF」。\n（' + err.message + '）');
+      } catch (e2) {
+        $('loading').style.display = 'none';
+        alert('網路連線中斷，無法確認是否已匯出。\n請按「重新整理」看名單：這筆還在就再上傳一次，不在就是已完成。');
+      }
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', loadList);
+</script>
+</body>
+</html>
