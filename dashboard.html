@@ -188,7 +188,8 @@
     .gate-btn.view { background: linear-gradient(135deg, #7f8c8d, #95a5a6); margin-bottom: 0; }
     .gate-btn:active { transform: scale(0.98); }
     .drug-choice { display: flex; gap: 14px; margin: 6px 0 20px; }
-    .drug-choice button { flex: 1; height: 96px; font-size: 26px; font-weight: bold; border-radius: 16px; border: 2px solid #bdc3c7; background: #fff; color: #2c3e50; cursor: pointer; }
+    .drug-choice button { flex: 1 1 0; min-width: 0; height: 96px; font-size: 22px; white-space: nowrap; padding: 0 4px; font-weight: bold; border-radius: 16px; border: 2px solid #bdc3c7; background: #fff; color: #2c3e50; cursor: pointer; }
+    .drug-choice button .ic { display: block; font-size: 28px; line-height: 1.1; margin-bottom: 4px; }
     .drug-choice button small { display: block; font-size: 15px; font-weight: normal; color: #7f8c8d; margin-top: 4px; }
     .drug-choice button:active { transform: scale(0.97); background: #f4ecf7; }
     .drug-display { border: 3px solid #9b59b6; background: #f4ecf7; border-radius: 16px; padding: 10px; margin-bottom: 8px; text-align: center; }
@@ -464,9 +465,9 @@
       <p id="drug-modal-cur" style="font-size: 20px; color: #2c3e50; text-align: center; margin: 0 0 14px; font-weight: bold;"></p>
       <div id="drug-step-choice">
         <div class="drug-choice">
-          <button onclick="chooseDrugMode('add')">➕ 加領藥物<small>再領了幾支，累加到今日支數</small></button>
-          <button class="ret" onclick="chooseDrugMode('return')">↩️ 歸還藥物<small>沒用完、退回藥局的支數</small></button>
-          <button onclick="chooseDrugMode('set')">✏️ 修改先前數量<small>之前填錯，改成正確的總支數</small></button>
+          <button onclick="chooseDrugMode('add')"><span class="ic">➕</span>加領藥物</button>
+          <button class="ret" onclick="chooseDrugMode('return')"><span class="ic">↩️</span>歸還藥物</button>
+          <button onclick="chooseDrugMode('set')"><span class="ic">✏️</span>修改先前數量</button>
         </div>
         <div class="modal-btns"><button class="btn-cancel" onclick="closeDrugModal()">取消</button></div>
       </div>
