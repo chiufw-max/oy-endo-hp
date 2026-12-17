@@ -193,6 +193,14 @@
     .drug-choice button:active { transform: scale(0.97); background: #f4ecf7; }
     .drug-display { border: 3px solid #9b59b6; background: #f4ecf7; border-radius: 16px; padding: 10px; margin-bottom: 8px; text-align: center; }
     .drug-display .v { font-size: 56px; font-weight: bold; color: #2c3e50; min-height: 66px; line-height: 66px; }
+    .drug-choice button.ret { border-color: #e67e22; background: #fdf2e9; color: #a04000; }
+    .drug-choice button.ret small { color: #ba4a00; }
+    .drug-choice button.ret:active { background: #fae5d3; }
+    #drug-modal.ret-mode .drug-display { border-color: #e67e22; background: #fdf2e9; }
+    #drug-modal.ret-mode #drug-display-label { color: #ba4a00 !important; }
+    #drug-modal.ret-mode .drug-preview { color: #ba4a00; }
+    #drug-modal.ret-mode .btn-confirm { background: #e67e22 !important; }
+    .drug-preview.bad, #drug-modal.ret-mode .drug-preview.bad { color: #c0392b; }
     .drug-preview { text-align: center; font-size: 18px; color: #6c3483; min-height: 26px; margin-bottom: 12px; font-weight: bold; }
     /* 🌟 前一個看診日未完成卡片：置頂金色提醒＋清單視窗 */
     .prev-banner{grid-column:1/-1;display:flex;align-items:center;gap:18px;background:linear-gradient(90deg,#fffbea,#fdeeb5);border:3px solid #d4a017;border-radius:18px;padding:18px 24px;cursor:pointer;box-shadow:0 6px 16px rgba(212,160,23,.28);animation:prevPulse 2s ease-in-out infinite}
@@ -457,6 +465,7 @@
       <div id="drug-step-choice">
         <div class="drug-choice">
           <button onclick="chooseDrugMode('add')">➕ 加領藥物<small>再領了幾支，累加到今日支數</small></button>
+          <button class="ret" onclick="chooseDrugMode('return')">↩️ 歸還藥物<small>沒用完、退回藥局的支數</small></button>
           <button onclick="chooseDrugMode('set')">✏️ 修改先前數量<small>之前填錯，改成正確的總支數</small></button>
         </div>
         <div class="modal-btns"><button class="btn-cancel" onclick="closeDrugModal()">取消</button></div>
@@ -585,7 +594,8 @@
 
     // ===== 進入模式（進入儀表板／觀看模式）與領藥支數 P、D =====
     let dashMode = null;                    // null = 還沒選；'edit' = 進入儀表板；'view' = 觀看模式
-    let drugCounts = { P: null, D: null };  // 今日支數；null = 今天還沒填
+    let drugCounts = { P: null, D: null };  // 今日支數（已扣掉歸還的淨支數）；null = 今天還沒填
+    let drugReturned = { P: 0, D: 0 };      // 今日已歸還支數
     let drugLoaded = false;                 // 是否已成功從後端讀到今日支數
     const DRUG_NAMES = { P: 'Propofol', D: 'Dormicum' };
 
@@ -609,11 +619,11 @@
     }
     function loadDrugCounts() {
       callGAS("getDrugCounts")
-        .then(res => { if (res.status === 'success' && res.data) { drugCounts = { P: res.data.P, D: res.data.D }; drugLoaded = true; renderDrugCounts(); } })
+        .then(res => { if (res.status === 'success' && res.data) { drugCounts = { P: res.data.P, D: res.data.D }; drugReturned = res.data.returned || { P: 0, D: 0 }; drugLoaded = true; renderDrugCounts(); } })
         .catch(err => { console.error(err); });
     }
 
-    let drugCtx = null; // { drug, mode:'add'|'set', first:bool }
+    let drugCtx = null; // { drug, mode:'add'|'set'|'return', first:bool }
     function openDrugModal(drug) {
       if (dashMode !== 'edit') return;      // 觀看模式不能點
       if (!drugLoaded) { loadDrugCounts(); alert("領藥支數還在讀取中，請稍候再點一次"); return; }
@@ -621,7 +631,10 @@
       const first = (cur === null);
       drugCtx = { drug: drug, mode: 'add', first: first };
       document.getElementById('drug-modal-title').innerText = drug + '（' + DRUG_NAMES[drug] + '）';
-      document.getElementById('drug-modal-cur').innerText = first ? '今天還沒填寫（沒有領藥請填 0）' : '今日已領 ' + cur + ' 支';
+      const ret = drugReturned[drug] || 0;
+      document.getElementById('drug-modal-cur').innerText = first ? '今天還沒填寫（沒有領藥請填 0）'
+        : (ret > 0 ? '今日 ' + cur + ' 支（領 ' + (cur + ret) + '、還 ' + ret + '）' : '今日已領 ' + cur + ' 支');
+      document.getElementById('drug-modal').classList.remove('ret-mode');
       document.getElementById('drug-step-choice').style.display = first ? 'none' : 'block';
       document.getElementById('drug-step-keypad').style.display = first ? 'block' : 'none';
       if (first) startDrugKeypad();
@@ -629,20 +642,22 @@
     }
     function chooseDrugMode(mode) {
       drugCtx.mode = mode;
+      if (mode === 'return' && !(drugCounts[drugCtx.drug] > 0)) { alert("今日 " + drugCtx.drug + " 是 0 支，沒有可以歸還的"); return; }
+      document.getElementById('drug-modal').classList.toggle('ret-mode', mode === 'return');
       document.getElementById('drug-step-choice').style.display = 'none';
       document.getElementById('drug-step-keypad').style.display = 'block';
       startDrugKeypad();
     }
     function startDrugKeypad() {
       const c = drugCtx;
-      document.getElementById('drug-display-label').innerText = c.first ? '今日領取支數' : (c.mode === 'add' ? '這次加領支數' : '正確的今日總支數');
+      document.getElementById('drug-display-label').innerText = c.first ? '今日領取支數' : (c.mode === 'add' ? '這次加領支數' : (c.mode === 'return' ? '這次歸還支數' : '正確的今日總支數'));
       document.getElementById('drug-val').innerText = (c.mode === 'set' && !c.first) ? String(drugCounts[c.drug]) : '';
       drugCtx.fresh = true; // 修改模式帶入原值，第一次按數字會直接取代
       updateDrugPreview();
     }
     function drugKey(k) {
       const el = document.getElementById('drug-val');
-      const maxLen = (drugCtx.mode === 'set' && !drugCtx.first) ? 2 : 1;   // 單次領取為個位數；修改總支數可到兩位數
+      const maxLen = ((drugCtx.mode === 'set' || drugCtx.mode === 'return') && !drugCtx.first) ? 2 : 1;   // 單次領取為個位數；修改總支數、歸還可到兩位數
       if (k === 'del') { el.innerText = el.innerText.slice(0, -1); }
       else if (drugCtx.fresh || maxLen === 1) { el.innerText = k; }
       else if (el.innerText.length < maxLen) { el.innerText = (el.innerText === '0' ? '' : el.innerText) + k; }
@@ -651,24 +666,31 @@
     }
     function updateDrugPreview() {
       const c = drugCtx, v = document.getElementById('drug-val').innerText, pv = document.getElementById('drug-preview');
+      pv.classList.remove('bad');
       if (v === '') { pv.innerText = ''; return; }
       const n = parseInt(v, 10);
       if (c.first) pv.innerText = n === 0 ? '今天沒有領 ' + DRUG_NAMES[c.drug] : '';
       else if (c.mode === 'add') pv.innerText = '加領後今日共 ' + (drugCounts[c.drug] + n) + ' 支';
+      else if (c.mode === 'return') {
+        if (n > drugCounts[c.drug]) { pv.classList.add('bad'); pv.innerText = '⚠ 不能超過今日的 ' + drugCounts[c.drug] + ' 支'; }
+        else pv.innerText = '今日 ' + drugCounts[c.drug] + ' 支 − 歸還 ' + n + ' 支 → ' + (drugCounts[c.drug] - n) + ' 支';
+      }
       else pv.innerText = '今日總支數 ' + drugCounts[c.drug] + ' → ' + n + ' 支';
     }
-    function closeDrugModal() { document.getElementById('drug-modal').style.display = 'none'; drugCtx = null; }
+    function closeDrugModal() { document.getElementById('drug-modal').style.display = 'none'; document.getElementById('drug-modal').classList.remove('ret-mode'); drugCtx = null; }
     function saveDrugModal() {
       if (!drugCtx) return;
       const v = document.getElementById('drug-val').innerText;
       if (v === '') { alert("請輸入支數（沒有領藥請填 0）"); return; }
       const c = drugCtx, n = parseInt(v, 10);
-      if (!c.first && c.mode === 'add' && n === 0) { closeDrugModal(); return; } // 加領 0 支 = 沒變
+      if (!c.first && (c.mode === 'add' || c.mode === 'return') && n === 0) { closeDrugModal(); return; } // 加領／歸還 0 支 = 沒變
+      if (c.mode === 'return' && n > drugCounts[c.drug]) { alert("歸還支數不能超過今日的 " + drugCounts[c.drug] + " 支"); return; }
+      if (c.mode === 'return' && !confirm("確定歸還 " + c.drug + "（" + DRUG_NAMES[c.drug] + "）" + n + " 支？\n今日 " + drugCounts[c.drug] + " 支 → " + (drugCounts[c.drug] - n) + " 支")) return;
       document.getElementById('loadingOverlay').style.display = 'flex';
       callGAS("saveDrugCount", { drug: c.drug, mode: c.first ? 'add' : c.mode, qty: n })
         .then(res => {
           document.getElementById('loadingOverlay').style.display = 'none';
-          if (res.status === 'success') { drugCounts[c.drug] = res.data.total; drugLoaded = true; closeDrugModal(); renderDrugCounts(); loadDrugCounts(); }
+          if (res.status === 'success') { drugCounts[c.drug] = res.data.total; if (res.data.returned !== undefined) drugReturned[c.drug] = res.data.returned; drugLoaded = true; closeDrugModal(); renderDrugCounts(); loadDrugCounts(); }
           else { alert(res.message); }
         })
         .catch(err => { document.getElementById('loadingOverlay').style.display = 'none'; alert("儲存失敗：" + err.message); });
