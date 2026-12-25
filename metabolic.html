@@ -103,8 +103,7 @@
     <label class="field-label">病患身分證字號 <span id="idCount" style="font-size:14px; font-weight:normal;">(0/10)</span></label>
     <input type="text" id="idNo" placeholder="例如：A123456789" maxlength="10" oninput="updateIdCount('idNo', 'idCount')">
 
-    <label class="field-label">日期</label>
-    <input type="date" id="signDate">
+    <input type="hidden" id="signDate"><!-- 日期一律用今天（FW 2026-12-26 第一頁不用選日期） -->
 
     <label class="field-label">同意書種類</label>
     <select id="formType" onchange="showTypeSec()">
@@ -154,7 +153,7 @@
         <div><label class="field-label">出生日期</label><input type="text" id="c-birthday" placeholder="例如：民國 65 年 1 月 2 日"></div>
         <div><label class="field-label">聯絡電話</label><input type="tel" id="c-phone"><div class="tel-alt" id="c-phone-alt"></div></div>
       </div>
-      <label class="field-label">經辦人員 <span style="font-weight:normal; color:#999;">（領藥日期自動帶入上方日期）</span></label>
+      <label class="field-label">經辦人員 <span style="font-weight:normal; color:#999;">（領藥日期自動帶入今天日期）</span></label>
       <select id="c-staff"><option value="">（空白）</option></select>
     </div>
 
@@ -502,7 +501,7 @@
     const ID_RE = /^[A-Z][0-9A-Z][0-9]{8}$/;
 
     function toStep2() {
-      var name = val('name'), medNo = val('medRecordNo'), pId = val('idNo').toUpperCase(), date = $('signDate').value, t = $('formType').value;
+      var name = val('name'), medNo = val('medRecordNo'), pId = val('idNo').toUpperCase(), date = todayStr(), t = $('formType').value;
       if (!name || !pId) return alert("請填寫病患姓名與身分證字號！");
       if (!ID_RE.test(pId)) return alert("身分證字號格式不正確，請確認（10 碼）！");
       if (!date) return alert("請選擇日期！");
